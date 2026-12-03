@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 3 of 50 — database schema (identity, RBAC, core) + seed. DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 4 of 50 — login: phone OTP (mock code 123456), Google (mock token `mock:email:Name`), JWT + rotating refresh tokens. DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 

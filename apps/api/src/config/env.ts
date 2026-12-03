@@ -8,14 +8,65 @@ function loadRootEnv(): void {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  API_PORT: z.coerce.number().int().positive().default(4050),
-  WEB_URL: z.string().url().default('http://localhost:3050'),
-  DATABASE_URL: z.string().startsWith('postgresql://'),
-  REDIS_URL: z.string().startsWith('redis://'),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+/** "15m" | "30d" | "3600s" | "12h" → seconds */
+export function durationToSeconds(v: string): number {
+  const m = /^(\d+)\s*([smhd])$/.exec(v.trim());
+  if (!m) throw new Error(`Invalid duration "${v}" (use e.g. 15m, 12h, 30d)`);
+  const mult = { s: 1, m: 60, h: 3600, d: 86400 }[m[2] as 's' | 'm' | 'h' | 'd'];
+  return Number(m[1]) * mult;
+}
+
+const duration = z.string().transform((v, ctx) => {
+  try {
+    return durationToSeconds(v);
+  } catch (e) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: (e as Error).message });
+    return z.NEVER;
+  }
 });
+
+const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    API_PORT: z.coerce.number().int().positive().default(4050),
+    WEB_URL: z.string().url().default('http://localhost:3050'),
+    DATABASE_URL: z.string().startsWith('postgresql://'),
+    REDIS_URL: z.string().startsWith('redis://'),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+    // Auth
+    JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    JWT_REFRESH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    JWT_ACCESS_TTL: duration.default('15m'),
+    JWT_REFRESH_TTL: duration.default('30d'),
+    OTP_LENGTH: z.coerce.number().int().min(4).max(8).default(6),
+    OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    OTP_MOCK_CODE: z
+      .string()
+      .regex(/^\d{4,8}$/)
+      .default('123456'),
+    SMS_PROVIDER: z.enum(['mock', 'msg91', 'twilio']).default('mock'),
+    GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== 'production') return;
+    for (const k of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      if (e[k].startsWith('change_me')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [k],
+          message: 'set a real secret in production',
+        });
+      }
+    }
+    if (e.SMS_PROVIDER === 'mock') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMS_PROVIDER'],
+        message: 'mock SMS is not allowed in production',
+      });
+    }
+  });
 
 export type Env = z.infer<typeof EnvSchema>;
 export const ENV = Symbol('ENV');

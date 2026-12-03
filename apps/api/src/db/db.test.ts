@@ -2,32 +2,17 @@
  * Database tests — run against the separate `nextzen_test` database, which is reset
  * (all migrations re-applied) and seeded at the start, so dev data is never touched.
  */
+import { resetTestDb, TEST_ADMIN_PHONE } from '../test/test-env';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { loadEnv } from '../config/env';
 import { seed } from './seed';
 
-loadEnv();
-const url = process.env.DATABASE_URL_TEST;
-if (!url) throw new Error('DATABASE_URL_TEST missing');
-const prisma = new PrismaClient({ datasourceUrl: url });
-const ADMIN = '+919999900001';
+const prisma = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
+const ADMIN = TEST_ADMIN_PHONE;
 
 before(async () => {
-  // Safety: only ever wipe the dedicated test database.
-  if (!new URL(url).pathname.endsWith('/nextzen_test')) throw new Error(`Refusing to wipe ${url}`);
-  await prisma.$executeRawUnsafe('DROP SCHEMA IF EXISTS public CASCADE');
-  await prisma.$executeRawUnsafe('CREATE SCHEMA public');
-  const apiDir = resolve(__dirname, '../..');
-  execFileSync(
-    process.execPath,
-    [resolve(apiDir, 'node_modules/prisma/build/index.js'), 'migrate', 'deploy'],
-    { cwd: apiDir, env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe' },
-  );
-  await seed(prisma, ADMIN);
+  await resetTestDb();
 });
 
 after(async () => {

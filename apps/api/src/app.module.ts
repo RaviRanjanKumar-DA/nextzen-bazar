@@ -5,6 +5,8 @@ import { ConfigModule } from './config/config.module';
 import { loadEnv } from './config/env';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
+import { AuthModule } from './auth/auth.module';
 
 const env = loadEnv();
 
@@ -32,7 +34,9 @@ const env = loadEnv();
       },
     }),
     PrismaModule,
+    RedisModule,
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

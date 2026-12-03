@@ -1,9 +1,8 @@
+import './test/test-env';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { INestApplication } from '@nestjs/common';
-
-process.env.NODE_ENV = 'test';
 
 let app: INestApplication;
 let base: string;
