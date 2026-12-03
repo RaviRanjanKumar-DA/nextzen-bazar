@@ -118,11 +118,41 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
 
+  packages/i18n:
+    devDependencies:
+      '@nextzen/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
   packages/shared:
     dependencies:
       zod:
         specifier: ^3.25.76
         version: 3.25.76
+    devDependencies:
+      '@nextzen/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
+  packages/ui-tokens:
     devDependencies:
       '@nextzen/config':
         specifier: workspace:*

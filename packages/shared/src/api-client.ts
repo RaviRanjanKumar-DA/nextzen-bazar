@@ -1,0 +1,215 @@
+import type { AuthResult, AuthTokens, AuthUser } from './auth.js';
+
+/** Error from the API in its standard shape, or a network failure (status 0). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+    readonly requestId?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+  get isNetwork() {
+    return this.status === 0;
+  }
+}
+
+/** Where the app keeps tokens: memory (tests), SecureStore (mobile), memory + httpOnly cookie (web). */
+export interface TokenStore {
+  getAccessToken(): string | null | Promise<string | null>;
+  getRefreshToken(): string | null | Promise<string | null>;
+  setTokens(tokens: AuthTokens): void | Promise<void>;
+  clear(): void | Promise<void>;
+}
+
+export function createMemoryTokenStore(): TokenStore {
+  let access: string | null = null;
+  let refresh: string | null = null;
+  return {
+    getAccessToken: () => access,
+    getRefreshToken: () => refresh,
+    setTokens: (t) => {
+      access = t.accessToken;
+      refresh = t.refreshToken;
+    },
+    clear: () => {
+      access = refresh = null;
+    },
+  };
+}
+
+export interface ApiClientOptions {
+  baseUrl: string; // e.g. http://localhost:4050/v1
+  tokens?: TokenStore;
+  locale?: () => 'hi' | 'en';
+  fetch?: typeof fetch;
+  /** Called once when the session cannot be refreshed (show the login screen). */
+  onSessionExpired?: () => void;
+  timeoutMs?: number;
+}
+
+export interface RequestOptions {
+  body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+  auth?: boolean; // default true: send the access token and auto-refresh on 401
+  signal?: AbortSignal;
+}
+
+export type Me = AuthUser & { permissions: string[] };
+
+/**
+ * Typed client shared by web and mobile.
+ * - Adds Authorization + Accept-Language headers.
+ * - On 401, refreshes the session once (concurrent requests share one refresh) and retries.
+ * - Turns error responses into ApiError.
+ */
+export function createApiClient(opts: ApiClientOptions) {
+  const tokens = opts.tokens ?? createMemoryTokenStore();
+  const doFetch = opts.fetch ?? globalThis.fetch.bind(globalThis);
+  const base = opts.baseUrl.replace(/\/$/, '');
+  let refreshing: Promise<boolean> | null = null;
+
+  async function raw<T>(
+    method: string,
+    path: string,
+    o: RequestOptions,
+    retried: boolean,
+  ): Promise<T> {
+    const url = new URL(base + path);
+    for (const [k, v] of Object.entries(o.query ?? {}))
+      if (v !== undefined) url.searchParams.set(k, String(v));
+
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (opts.locale) headers['accept-language'] = opts.locale();
+    if (o.body !== undefined) headers['content-type'] = 'application/json';
+    const useAuth = o.auth !== false;
+    if (useAuth) {
+      const at = await tokens.getAccessToken();
+      if (at) headers.authorization = `Bearer ${at}`;
+    }
+
+    let res: Response;
+    try {
+      res = await doFetch(url, {
+        method,
+        headers,
+        body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+        signal: o.signal ?? AbortSignal.timeout(opts.timeoutMs ?? 20000),
+      });
+    } catch (e) {
+      throw new ApiError(
+        0,
+        'NETWORK_ERROR',
+        'No internet connection',
+        e instanceof Error ? e.message : e,
+      );
+    }
+
+    if (res.status === 401 && useAuth && !retried && (await tokens.getRefreshToken())) {
+      if (await refreshOnce()) return raw<T>(method, path, o, true);
+    }
+
+    const text = await res.text();
+    const data: unknown = text ? safeJson(text) : undefined;
+    if (!res.ok) {
+      const err = (
+        data as {
+          error?: { code?: string; message?: string; details?: unknown; requestId?: string };
+        }
+      )?.error;
+      throw new ApiError(
+        res.status,
+        err?.code ?? `HTTP_${res.status}`,
+        err?.message ?? res.statusText,
+        err?.details,
+        err?.requestId,
+      );
+    }
+    return data as T;
+  }
+
+  /** Single-flight refresh. Returns false (and ends the session) if it fails. */
+  function refreshOnce(): Promise<boolean> {
+    refreshing ??= (async () => {
+      try {
+        const rt = await tokens.getRefreshToken();
+        if (!rt) return false;
+        const r = await raw<AuthResult>(
+          'POST',
+          '/auth/refresh',
+          { body: { refreshToken: rt }, auth: false },
+          true,
+        );
+        await tokens.setTokens(r);
+        return true;
+      } catch {
+        await tokens.clear();
+        opts.onSessionExpired?.();
+        return false;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+
+  const request = <T>(method: string, path: string, o: RequestOptions = {}) =>
+    raw<T>(method, path, o, false);
+
+  async function storeLogin(p: Promise<AuthResult>): Promise<AuthResult> {
+    const r = await p;
+    await tokens.setTokens(r);
+    return r;
+  }
+
+  return {
+    request,
+    get: <T>(path: string, o?: Omit<RequestOptions, 'body'>) => request<T>('GET', path, o),
+    post: <T>(path: string, body?: unknown, o?: RequestOptions) =>
+      request<T>('POST', path, { ...o, body }),
+    patch: <T>(path: string, body?: unknown, o?: RequestOptions) =>
+      request<T>('PATCH', path, { ...o, body }),
+    delete: <T>(path: string, o?: RequestOptions) => request<T>('DELETE', path, o),
+
+    auth: {
+      requestOtp: (phone: string, channel: 'sms' | 'whatsapp' = 'sms') =>
+        request<{ sent: true; phone: string; expiresInSec: number; resendInSec: number }>(
+          'POST',
+          '/auth/otp/request',
+          {
+            body: { phone, channel },
+            auth: false,
+          },
+        ),
+      verifyOtp: (phone: string, code: string) =>
+        storeLogin(
+          request<AuthResult>('POST', '/auth/otp/verify', { body: { phone, code }, auth: false }),
+        ),
+      google: (idToken: string) =>
+        storeLogin(request<AuthResult>('POST', '/auth/google', { body: { idToken }, auth: false })),
+      me: () => request<Me>('GET', '/auth/me'),
+      async logout(): Promise<void> {
+        const rt = await tokens.getRefreshToken();
+        try {
+          if (rt)
+            await request('POST', '/auth/logout', { body: { refreshToken: rt }, auth: false });
+        } finally {
+          await tokens.clear();
+        }
+      },
+    },
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}

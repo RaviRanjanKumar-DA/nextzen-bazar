@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 5 of 50 — secure-by-default access control (roles + permissions), audit log, rate limiting, admin user management. Login: phone OTP (mock code 123456) or Google (mock token `mock:email:Name`). DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 6 of 50 — shared packages: `@nextzen/i18n` (Hindi default + English, typed keys), `@nextzen/ui-tokens` (crimson + marigold, light/dark, WCAG-checked, CSS + Tailwind v4 output), typed API client in `@nextzen/shared` (auto-refresh, ApiError). Login: phone OTP (mock code 123456) or Google (mock token `mock:email:Name`). DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 
