@@ -1,0 +1,31 @@
+{
+  "name": "nextzen-bazar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NextZen Bazar — marketplace + services super-app (web, mobile, API)",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "services:logs": "docker compose logs -f --tail=100",
+    "services:check": "node scripts/check-services.mjs",
+    "setup": "node scripts/setup-env.mjs && pnpm services:up && pnpm services:check"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
+    "typescript": "^5.9.3"
+  }
+}

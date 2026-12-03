@@ -1,0 +1,7 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# TypeScript 7 (native) is not yet supported by typescript-eslint / Next / Nest — keep 5.9 everywhere.
+overrides:
+  typescript: '~5.9.3'

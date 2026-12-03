@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "nextzen",
+      "credentials": [{ "accessKey": "nextzen", "secretKey": "nextzen_local_secret" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:nextzen-public"]
+    }
+  ]
+}

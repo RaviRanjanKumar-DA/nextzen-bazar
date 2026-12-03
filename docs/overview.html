@@ -1,0 +1,814 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NextZen Bazar Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a founder's plan document — calm, confident, every fact kept, conclusion first.
+   IDEA: a bazaar — one square (account + wallet) with module stalls around it.
+   PICTURE: hub drawing of eight stalls, the two Bihar-pilot stalls lit in marigold.
+   COLOUR and TYPE: bandhani crimson field, marigold accent, white paper; Baloo 2 titles, Mukta body.
+   LAYOUT: crimson hero band (summary + picture), sticky section links, then the plan in one reading column. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#16080e);--paper:light-dark(#fbf6f1,#22111a);--ink:light-dark(#1d1216,#f5ecef);
+ --mute:light-dark(#6b5a60,#c7b3ba);--line:light-dark(#eadfd9,#3a2530);
+ --crim:#a3123f;--crim2:light-dark(#7d0d30,#ff7aa2);--gold:#ffb627;--goldink:#3a2400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Mukta,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.hero{background:var(--crim);color:#fff}
+.hero .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font:800 clamp(36px,5.4vw,52px)/1.05 "Baloo 2",sans-serif;margin:0 0 12px;text-wrap:balance}
+.sub{font-size:19px;opacity:.92;margin:0 0 20px;max-width:34em}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.stat div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:800 clamp(22px,2.6vw,28px)/1.1 "Baloo 2",sans-serif;color:var(--gold);white-space:nowrap}
+.stat span{font-size:14px;opacity:.9}
+.dec{background:#fff;color:#1d1216;border-radius:14px;padding:14px 18px;font-size:16px}
+.dec strong{color:var(--crim)}
+.fig svg{width:100%;height:auto;display:block}
+.ln{stroke:rgba(255,255,255,.28);stroke-width:2;stroke-dasharray:4 5}.ln.on{stroke:var(--gold);stroke-dasharray:none}
+.st{fill:#7d0d30;stroke:rgba(255,255,255,.25)}.st.on{fill:#fff;stroke:var(--gold);stroke-width:2}
+.aw{fill:rgba(255,255,255,.35)}.aw.on{fill:var(--gold)}
+.t1{font:700 14px Mukta,sans-serif;fill:#fff;text-anchor:middle}.t2{font:400 10.5px Mukta,sans-serif;fill:rgba(255,255,255,.8);text-anchor:middle}
+.st.on~.t1{fill:#7d0d30}.st.on~.t2{fill:#6b3a48}
+.core{fill:var(--gold)}.coret{font:800 19px "Baloo 2",sans-serif;fill:var(--goldink);text-anchor:middle}.cores{font:600 12px Mukta,sans-serif;fill:var(--goldink);text-anchor:middle}
+.key{font-size:14px;opacity:.9;margin-top:6px;display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+nav{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px);overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;min-height:36px}
+nav a:hover,nav a:focus-visible{background:var(--crim);color:#fff;outline:none}
+main{max-width:880px;margin:0 auto}
+main h2{font:800 clamp(26px,3.4vw,34px)/1.1 "Baloo 2",sans-serif;margin:56px 0 14px;display:flex;gap:12px;align-items:baseline;text-wrap:balance}
+main h2 .n{flex:none;font-size:.62em;background:var(--crim);color:#fff;border-radius:8px;padding:2px 10px}
+main h3{font:700 20px/1.3 Mukta,sans-serif;margin:28px 0 8px;color:var(--crim2)}
+main p,main li{max-width:70ch}
+main ol,main ul{padding-left:1.3em}main li{margin:4px 0}
+main strong{font-weight:700}
+main a{color:var(--crim2)}
+blockquote{margin:16px 0;padding:10px 16px;border-left:4px solid var(--gold);background:var(--paper);border-radius:0 10px 10px 0}
+.tw{margin:14px 0 18px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--paper);text-align:left;font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}
+pre{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.9em;background:var(--paper);padding:1px 5px;border-radius:5px}pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+footer{max-width:880px;margin:56px auto 0;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stat{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band hero"><div class="in">
+ <div>
+  <h1>NextZen Bazar: one account for shopping and every service</h1>
+  <p class="sub">Plan for a website and Android/iOS app for India — marketplace plus 7 service areas, one wallet, and an AI assistant in Hindi, English and Hinglish.</p>
+  <div class="stat">
+   <div><b>8</b><span>modules on one backend</span></div>
+   <div><b>50</b><span>tested build steps</span></div>
+   <div><b>~90</b><span>database tables</span></div>
+   <div><b>₹0</b><span>to build and test locally</span></div>
+   <div><b>~11 wks</b><span>to Marketplace MVP</span></div>
+   <div><b>5–6 mo</b><span>to full platform</span></div>
+  </div>
+  <div class="dec"><strong>Decided:</strong> build and test fully on the local machine first; pilot in <strong>Bihar</strong> with Shop + Home Services + NextZen Assistant; other modules built but switched off until partners and licences are in place.</div>
+ </div>
+ <div class="fig" role="img" aria-label="Eight module stalls around one shared account and wallet; Shop and Home services are highlighted as the Bihar pilot">
+  <svg viewBox="0 0 600 460">
+   <ellipse cx="300" cy="236" rx="250" ry="200" fill="rgba(0,0,0,.12)"/>
+   <line x1="300" y1="230" x2="300.0" y2="82.1" class="ln on"/>
+  <g transform="translate(238.0,58.1)">
+   <rect width="124" height="48" rx="10" class="st on"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw on"/>
+   <text x="62" y="30" class="t1">Shop</text><text x="62" y="42" class="t2">Marketplace</text></g><line x1="300" y1="230" x2="421.6" y2="125.4" class="ln on"/>
+  <g transform="translate(359.6,101.4)">
+   <rect width="124" height="48" rx="10" class="st on"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw on"/>
+   <text x="62" y="30" class="t1">Home services</text><text x="62" y="42" class="t2">Plumber · Electrician</text></g><line x1="300" y1="230" x2="472.0" y2="230.0" class="ln"/>
+  <g transform="translate(410.0,206.0)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Healthcare</text><text x="62" y="42" class="t2">Doctor · Medicine · Lab</text></g><line x1="300" y1="230" x2="421.6" y2="334.6" class="ln"/>
+  <g transform="translate(359.6,310.6)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Real estate</text><text x="62" y="42" class="t2">Rent · Buy · Sell</text></g><line x1="300" y1="230" x2="300.0" y2="377.9" class="ln"/>
+  <g transform="translate(238.0,353.9)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Vehicle rental</text><text x="62" y="42" class="t2">Car · Bike</text></g><line x1="300" y1="230" x2="178.4" y2="334.6" class="ln"/>
+  <g transform="translate(116.4,310.6)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Travel</text><text x="62" y="42" class="t2">Train · Bus · Flight</text></g><line x1="300" y1="230" x2="128.0" y2="230.0" class="ln"/>
+  <g transform="translate(66.0,206.0)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Govt help</text><text x="62" y="42" class="t2">PAN · Passport · DL</text></g><line x1="300" y1="230" x2="178.4" y2="125.4" class="ln"/>
+  <g transform="translate(116.4,101.4)">
+   <rect width="124" height="48" rx="10" class="st"/>
+   <path d="M0 10 Q0 0 10 0 H114 Q124 0 124 10 V12 H0Z" class="aw"/>
+   <text x="62" y="30" class="t1">Garden</text><text x="62" y="42" class="t2">Plants · Gardener</text></g>
+   <circle cx="300" cy="230" r="74" fill="rgba(0,0,0,.18)" transform="translate(0,5)"/>
+   <circle cx="300" cy="230" r="74" class="core"/>
+   <circle cx="300" cy="230" r="66" fill="none" stroke="rgba(58,36,0,.25)" stroke-width="2"/>
+   <text x="300" y="222" class="coret">One account</text>
+   <text x="300" y="242" class="cores">wallet · orders · chat</text>
+   <text x="300" y="258" class="cores">AI assistant</text>
+  </svg>
+  <div class="key"><span><i style="background:var(--gold)"></i>Bihar pilot</span><span><i style="background:#7d0d30;border:1px solid rgba(255,255,255,.4)"></i>Built, switched on later</span></div>
+ </div>
+</div></header>
+<nav aria-label="Sections"><div class="scroll"><a href="#s1">1. WHAT are we building</a><a href="#s2">2. WHY build it this way</a><a href="#s3">3. WHO is it for</a><a href="#s4">4. WHEN</a><a href="#s5">5. WHERE</a><a href="#s6">6. HOW</a><a href="#s7">7. Folder structure</a><a href="#s8">8. Database</a><a href="#s9">9. Reality check</a><a href="#s10">10. Integrations</a><a href="#s11">11. Roadmap</a><a href="#s12">12. Decisions</a></div></nav>
+<main class="band"><h2 id="s1"><span class="n">1</span>WHAT are we building?</h2>
+<p><strong>NextZen Bazar</strong> is one Indian &quot;super-app&quot;: a <strong>website + Android/iOS app</strong> where a customer, using <strong>one account and one wallet</strong>, can:</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Area</th>
+<th>What the customer does</th>
+<th>Similar to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shop</td>
+<td>Buy products from many sellers (toys, clothes, gym, stationery, electronics, home…)</td>
+<td>Flipkart / Amazon / Meesho</td>
+</tr>
+<tr>
+<td>Home services</td>
+<td>Book a plumber, electrician, painter, carpenter, cleaner, AC repair</td>
+<td>Urban Company</td>
+</tr>
+<tr>
+<td>Healthcare</td>
+<td>Book doctors, video consult, order medicines (with prescription), lab tests at home</td>
+<td>Practo / Tata 1mg</td>
+</tr>
+<tr>
+<td>Real estate</td>
+<td>Rent / buy / sell rooms, flats, houses, land; contact owners</td>
+<td>MagicBricks / 99acres</td>
+</tr>
+<tr>
+<td>Vehicle rental</td>
+<td>Rent cars and bikes by the hour/day</td>
+<td>Zoomcar / Royal Brothers</td>
+</tr>
+<tr>
+<td>Travel</td>
+<td>Train, bus, flight, hotel, movies, holiday packages</td>
+<td>MakeMyTrip / redBus</td>
+</tr>
+<tr>
+<td>Govt documents</td>
+<td>Get help with PAN, passport, voter ID, DL, Aadhaar appointments</td>
+<td>Assisted-service centres</td>
+</tr>
+<tr>
+<td>Plants &amp; garden</td>
+<td>Buy plants, pots, soil, tools; book a gardener</td>
+<td>Ugaoo</td>
+</tr>
+</tbody></table></div>
+<p>Plus, for everyone:</p>
+<ul>
+<li><strong>NextZen Assistant</strong> — an AI chatbot (Hindi / English / Hinglish) on web, app and <strong>WhatsApp</strong> that can search products, track orders, book services and hand over to a human.</li>
+<li><strong>Vendor / provider / agent dashboards</strong> — sellers and service people manage their work.</li>
+<li><strong>Admin panel</strong> — the business team controls everything (users, KYC, catalogue, payouts, AI settings, integrations).</li>
+</ul>
+<p><strong>Four kinds of users:</strong> Customer · Vendor (sells products) · Service provider (does jobs) · Agent (processes govt/travel requests). Plus internal Support and Admin.</p>
+
+<h2 id="s2"><span class="n">2</span>WHY build it this way?</h2>
+<p><strong>Business reasons</strong></p>
+<ol>
+<li><strong>One account, one wallet, many needs</strong> → a customer who buys a shirt can later book a plumber without signing up again. That cross-selling is the main advantage over single-purpose apps.</li>
+<li><strong>Bharat-first</strong>: Hindi + English, WhatsApp-first communication, COD, UPI. Tier-2/3 towns are underserved by the big apps for services.</li>
+<li><strong>Commission revenue from many streams</strong>: product commission, service-booking fees, listing fees (real estate), convenience fees (travel/govt), ads/banners, featured listings.</li>
+<li><strong>AI lowers running cost</strong>: the chatbot handles routine &quot;where is my order&quot; questions; AI writes product descriptions for small sellers.</li>
+</ol>
+<p><strong>Technical reasons for the chosen design</strong></p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>One backend for web + app</strong></td>
+<td>Build each feature once; same rules, prices and data everywhere.</td>
+</tr>
+<tr>
+<td><strong>Monorepo (Turborepo)</strong></td>
+<td>Web, app and API share types, validation and translations → fewer bugs.</td>
+</tr>
+<tr>
+<td><strong>Modular monolith (NestJS), not microservices</strong></td>
+<td>One developer team can run it. Each module is self-contained, so it can be split into a separate service later if it grows.</td>
+</tr>
+<tr>
+<td><strong>PostgreSQL + pgvector</strong></td>
+<td>One database for business data <em>and</em> AI search, instead of two systems.</td>
+</tr>
+<tr>
+<td><strong>Every outside service behind an &quot;adapter&quot; with a mock</strong></td>
+<td>We can build and test the whole platform <em>before</em> getting Razorpay / WhatsApp / IRCTC approvals. Swap mock → real by changing config.</td>
+</tr>
+<tr>
+<td><strong>AI Gateway</strong></td>
+<td>No lock-in to one AI company. If Claude is down, fall back to OpenAI/Gemini automatically; control cost from admin.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Honest caution:</strong> Each module here is a whole company elsewhere. The code can be built; the <em>business</em> (sellers, providers, licences, delivery, support staff) is the hard part. Recommendation: <strong>launch Shop + Home Services in one city first</strong>, then switch on other modules one at a time. The code will have all modules; the admin can enable/disable each.</p>
+
+<h2 id="s3"><span class="n">3</span>WHO is it for?</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>User</th>
+<th>Main screens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Customer</td>
+<td>Home, search, product/service pages, cart, checkout, My Orders &amp; Bookings, wallet, chat, assistant</td>
+</tr>
+<tr>
+<td>Vendor</td>
+<td>Products, stock, orders, returns, payouts, AI description/video tools</td>
+</tr>
+<tr>
+<td>Service provider</td>
+<td>Job requests, schedule, live status, earnings</td>
+</tr>
+<tr>
+<td>Agent</td>
+<td>Govt/travel application queue, document review, status updates</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>Tickets, live chat takeover, chatbot handoffs</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Everything + KYC approvals, commissions, banners, coupons, analytics, AI &amp; integration settings</td>
+</tr>
+</tbody></table></div>
+
+<h2 id="s4"><span class="n">4</span>WHEN — timeline (realistic)</h2>
+<p>Pace assumption: ~1 roadmap step per working session, each step tested before moving on.</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Phase</th>
+<th>Steps</th>
+<th>What you can see at the end</th>
+<th>Est. time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A. Foundation</td>
+<td>1–8</td>
+<td>Login with OTP on web + app, roles working</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td>B. Core</td>
+<td>9–14</td>
+<td>Addresses, wallet, notifications, tickets, &quot;My Orders&quot; page</td>
+<td>1.5 weeks</td>
+</tr>
+<tr>
+<td>C. AI Gateway</td>
+<td>15–17</td>
+<td>Admin can add AI keys, test models, see costs</td>
+<td>1 week</td>
+</tr>
+<tr>
+<td>D. Marketplace</td>
+<td>18–25</td>
+<td><strong>Full shopping flow</strong>: browse → cart → pay → invoice → ship → return</td>
+<td>3 weeks</td>
+</tr>
+<tr>
+<td>E. Communication</td>
+<td>26–29</td>
+<td>SMS, email, WhatsApp, push, live chat</td>
+<td>1.5 weeks</td>
+</tr>
+<tr>
+<td>F. Chatbot</td>
+<td>30–32</td>
+<td>NextZen Assistant on web/app/WhatsApp</td>
+<td>1.5 weeks</td>
+</tr>
+<tr>
+<td>★ <strong>Milestone 1</strong></td>
+<td>—</td>
+<td><strong>Marketplace MVP ready for a pilot</strong></td>
+<td><strong>~10–11 weeks</strong></td>
+</tr>
+<tr>
+<td>G. Services</td>
+<td>33–42</td>
+<td>Home services, healthcare, real estate, rental, travel, govt, gardening</td>
+<td>6–7 weeks</td>
+</tr>
+<tr>
+<td>H. Admin &amp; AI</td>
+<td>43–46</td>
+<td>Full admin panel, smart search, AI product tools</td>
+<td>2.5 weeks</td>
+</tr>
+<tr>
+<td>I. Mobile, security, launch</td>
+<td>47–50</td>
+<td>All app screens, tests, CI, deployment, store builds</td>
+<td>4 weeks</td>
+</tr>
+<tr>
+<td>★ <strong>Milestone 2</strong></td>
+<td>—</td>
+<td><strong>Full platform</strong></td>
+<td><strong>~5–6 months total</strong></td>
+</tr>
+</tbody></table></div>
+<p><strong>Run in parallel (outside code, start early — these take weeks/months):</strong> company/GST registration, Razorpay KYC, Meta Business verification for WhatsApp, Apple/Google developer accounts, domain, and any licences from §9.</p>
+
+<h2 id="s5"><span class="n">5</span>WHERE — environments &amp; hosting</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Stage</th>
+<th>Where</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Development (now)</td>
+<td>Your PC, everything in Docker</td>
+<td>₹0</td>
+</tr>
+<tr>
+<td>Pilot</td>
+<td>1 VPS/cloud VM (API + DB + Redis) + Vercel/Cloudflare for web + object storage</td>
+<td>~₹3,000–8,000 / month</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>Managed Postgres, managed Redis, container hosting with autoscale, CDN</td>
+<td>grows with traffic</td>
+</tr>
+</tbody></table></div>
+<p><strong>Local ports chosen to avoid clashing with your other projects:</strong>
+web <code>3050</code> · api <code>4050</code> · Postgres <code>5450</code> · Redis <code>6390</code> · MinIO (file storage) <code>9050/9051</code> · Mailpit (test inbox) <code>8050</code></p>
+<p><strong>Usage-based costs (approx., verify at signup):</strong> Razorpay ~2% per payment · SMS OTP ~₹0.15–0.25 each · WhatsApp ~₹0.12 per utility message, ~₹0.80 per marketing message · AI APIs pay-per-use (capped from admin) · Apple developer $99/yr · Google Play $25 once · domain ~₹800/yr.</p>
+
+<h2 id="s6"><span class="n">6</span>HOW — architecture</h2>
+<pre class="scroll"><code>          ┌──────────────┐   ┌───────────────────┐   ┌──────────────────┐
+Customers │  Website     │   │  Mobile app       │   │  WhatsApp        │
+Vendors → │  Next.js     │   │  React Native     │   │  (Cloud API)     │
+Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                  │
+          └──────┬───────┘   └────────┬──────────┘   └────────┬─────────┘
+                 │  HTTPS REST /v1 + WebSocket (chat, live status)│ webhook
+                 └──────────────┬─────┴─────────────────────────┘
+                     ┌──────────▼───────────────────────────────┐
+                     │          API  (NestJS, one codebase)     │
+                     │  auth · users · catalog · cart · orders  │
+                     │  bookings · services · health · property │
+                     │  rental · travel · govt · wallet · chat  │
+                     │  notifications · admin · AI GATEWAY      │
+                     │  ── adapters (mock | real) ──────────────│
+                     └──┬─────────┬──────────┬──────────┬───────┘
+                        │         │          │          │
+                 ┌──────▼──┐ ┌────▼────┐ ┌───▼─────┐ ┌──▼──────────────────┐
+                 │Postgres │ │ Redis   │ │ S3 /    │ │ Outside services:   │
+                 │+pgvector│ │ cache,  │ │ MinIO   │ │ Razorpay, MSG91,    │
+                 │(Prisma) │ │ queues  │ │ files   │ │ Gmail/SMTP, FCM,    │
+                 └─────────┘ │(BullMQ) │ └─────────┘ │ Google Maps, Daily, │
+                             └─────────┘             │ Shiprocket, Claude, │
+                                                     │ OpenAI, Grok, Gemini│
+                                                     │ travel/pharma APIs  │
+                                                     └─────────────────────┘
+</code></pre>
+<p><strong>Key design rules</strong></p>
+<ul>
+<li><strong>One <code>orders</code> table for everything you pay for</strong> (product order, service booking, doctor appointment, rental, ticket, govt application) with a <code>module</code> field → one &quot;My Orders &amp; Bookings&quot; page and one payment/refund flow.</li>
+<li><strong>Money in paise (integers)</strong>, never decimals. <strong>Times stored in UTC, shown in IST.</strong></li>
+<li><strong>Ledger-based wallet</strong> — balance is calculated from transactions, never edited directly.</li>
+<li><strong>Webhooks are idempotent</strong> — each incoming payment/WhatsApp event is stored once and processed once.</li>
+<li><strong>Background jobs (BullMQ)</strong> for SMS/email/WhatsApp, invoices, AI jobs, payouts — so the app never waits on slow services.</li>
+<li><strong>Feature flags per module</strong> — admin turns modules on/off per city.</li>
+<li><strong>Secrets only in <code>.env</code> or encrypted admin settings</strong> (AES-256-GCM); never in code.</li>
+</ul>
+<h3>Tech stack</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Layer</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Web</td>
+<td>Next.js (App Router), TypeScript, Tailwind, shadcn/ui, PWA</td>
+</tr>
+<tr>
+<td>Mobile</td>
+<td>React Native + Expo (EAS cloud builds — iOS build works from Windows, no Mac needed)</td>
+</tr>
+<tr>
+<td>API</td>
+<td>NestJS, REST <code>/v1</code> + WebSocket (Socket.IO), OpenAPI/Swagger docs</td>
+</tr>
+<tr>
+<td>Shared</td>
+<td>zod validation, typed API client, i18n (Hindi/English), design tokens</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>PostgreSQL 16 + pgvector, Prisma ORM, Redis, BullMQ</td>
+</tr>
+<tr>
+<td>Files</td>
+<td>S3-compatible (MinIO locally; Cloudflare R2 / AWS S3 later), ClamAV virus scan</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Phone OTP + Google, JWT (15 min) + refresh token (30 days, rotated), RBAC</td>
+</tr>
+<tr>
+<td>DevOps</td>
+<td>Docker Compose, GitHub Actions CI, seed data</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Vitest/Jest (unit), Supertest (API), Playwright (web), Maestro (mobile)</td>
+</tr>
+</tbody></table></div>
+
+<h2 id="s7"><span class="n">7</span>Folder structure</h2>
+<pre class="scroll"><code>nextzen-bazar/
+├─ apps/
+│  ├─ web/                    Next.js — customer site + vendor/provider/admin dashboards
+│  │  ├─ app/(shop)/          home, category, product, cart, checkout
+│  │  ├─ app/(services)/      home-services, health, property, rental, travel, govt, garden
+│  │  ├─ app/account/         orders, bookings, wallet, addresses, chat
+│  │  ├─ app/vendor/          vendor dashboard
+│  │  ├─ app/provider/        service-provider dashboard
+│  │  ├─ app/agent/           agent queue
+│  │  ├─ app/admin/           admin panel
+│  │  └─ app/(legal)/         terms, privacy, refund, disclaimer
+│  ├─ mobile/                 Expo app (same modules, tab navigation)
+│  └─ api/                    NestJS
+│     ├─ prisma/              schema.prisma, migrations, seed
+│     └─ src/
+│        ├─ common/           guards, filters, pipes, crypto, audit, pagination
+│        ├─ modules/          auth, users, rbac, addresses, wallet, notifications,
+│        │                    files, catalog, cart, orders, payments, shipping,
+│        │                    home-services, health, property, rental, travel,
+│        │                    govt, garden, chat, chatbot, support, admin, search
+│        ├─ ai/               gateway + providers/{claude,openai,grok,gemini,compat,video,mock}
+│        └─ integrations/     razorpay, whatsapp, msg91, twilio, gmail, smtp, fcm,
+│                             maps, daily, shiprocket, travel-partners, pharmacy…
+│                             (each = interface + mock + real)
+├─ packages/
+│  ├─ shared/                 types, zod schemas, API client, constants
+│  ├─ i18n/                   en.json, hi.json (+ more languages later)
+│  ├─ ui-tokens/              colours, spacing, typography (web + mobile)
+│  └─ config/                 eslint, tsconfig, prettier presets
+├─ docs/                      this overview, approvals checklist, API notes
+├─ docker-compose.yml         postgres, redis, minio, mailpit, clamav
+├─ .env.example
+├─ turbo.json · pnpm-workspace.yaml
+└─ .github/workflows/ci.yml
+</code></pre>
+
+<h2 id="s8"><span class="n">8</span>Database — main tables (≈90)</h2>
+<p>Full Prisma schema is written in Step 3 (core) and grows with each module.</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Group</th>
+<th>Tables</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Identity &amp; access</strong></td>
+<td>users, user_identities (phone/google), refresh_tokens, devices (push tokens), roles, permissions, role_permissions, user_roles, consents, kyc_documents, audit_logs</td>
+</tr>
+<tr>
+<td><strong>Partners</strong></td>
+<td>vendors, vendor_staff, service_providers, provider_skills, provider_availability, provider_service_areas, agents, bank_accounts (encrypted)</td>
+</tr>
+<tr>
+<td><strong>Core</strong></td>
+<td>addresses, cities, serviceable_areas, files, wallets, wallet_transactions, loyalty_ledger, referrals, notifications, notification_templates, notification_preferences, support_tickets, ticket_messages, banners, coupons, coupon_redemptions, feature_flags, app_settings, integration_settings (encrypted)</td>
+</tr>
+<tr>
+<td><strong>Unified commerce</strong></td>
+<td>orders (module = product/service/health/rental/travel/govt/property), order_items, order_status_events, payments, refunds, invoices (GST), commissions, payouts, payout_items, webhook_events, outbox_events</td>
+</tr>
+<tr>
+<td><strong>Marketplace</strong></td>
+<td>categories, brands, products, product_variants, product_images, product_attributes, inventory, inventory_movements, carts, cart_items, wishlists, reviews, review_media, returns, shipments, shipment_events</td>
+</tr>
+<tr>
+<td><strong>Home services &amp; garden</strong></td>
+<td>service_categories, services, service_packages, bookings, booking_slots, booking_assignments, booking_status_events, job_photos, ratings</td>
+</tr>
+<tr>
+<td><strong>Healthcare</strong></td>
+<td>doctors, clinics, doctor_schedules, appointments, consultations (video room), prescriptions, prescription_items, lab_tests, lab_packages, lab_bookings, health_records, reminders <em>(medicines = products with <code>rx_required</code>)</em></td>
+</tr>
+<tr>
+<td><strong>Real estate</strong></td>
+<td>properties, property_media, property_amenities, property_enquiries, site_visits, saved_properties, property_verifications</td>
+</tr>
+<tr>
+<td><strong>Vehicle rental</strong></td>
+<td>vehicles, vehicle_media, vehicle_blocks (calendar), rentals, rental_deposits, vehicle_inspections</td>
+</tr>
+<tr>
+<td><strong>Travel</strong></td>
+<td>travel_bookings, travel_passengers, travel_segments, holiday_packages, travel_search_cache</td>
+</tr>
+<tr>
+<td><strong>Govt services</strong></td>
+<td>govt_services (fee, docs needed), govt_applications, govt_application_documents, govt_application_events</td>
+</tr>
+<tr>
+<td><strong>Chat</strong></td>
+<td>conversations, conversation_participants, messages, message_attachments, message_reads</td>
+</tr>
+<tr>
+<td><strong>AI</strong></td>
+<td>ai_providers (encrypted keys), ai_models, ai_task_routes (task → model + fallbacks), ai_limits, ai_usage_logs (tokens, cost), ai_prompt_logs (PII-masked), ai_generation_jobs (image/video), kb_documents, kb_chunks (vector), product_embeddings, chatbot_sessions, chatbot_feedback</td>
+</tr>
+</tbody></table></div>
+
+<h2 id="s9"><span class="n">9</span>Reality check — approvals needed before going LIVE</h2>
+<p>The code will work end-to-end with <strong>mock</strong> partners. To take real money / real bookings you need:</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Module</th>
+<th>What&#39;s needed in real life</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Business (all)</td>
+<td>Registered company/LLP, <strong>GST registration</strong>, current bank account, e-commerce rules compliance (grievance officer, seller details shown)</td>
+</tr>
+<tr>
+<td>Payments</td>
+<td><strong>Razorpay</strong> account + business KYC; Route/payouts activation for vendor payouts</td>
+</tr>
+<tr>
+<td>WhatsApp</td>
+<td><strong>Meta Business verification</strong>, WhatsApp Business number, each message template approved by Meta</td>
+</tr>
+<tr>
+<td>SMS</td>
+<td>DLT registration (TRAI) — sender ID + templates; MSG91/Twilio account</td>
+</tr>
+<tr>
+<td>Email</td>
+<td>Gmail API OAuth consent screen (or SMTP), SPF/DKIM on your domain</td>
+</tr>
+<tr>
+<td>Pharmacy</td>
+<td><strong>Drug licence (Form 20/21)</strong>, registered pharmacist; or tie-up with a licensed partner (e.g. 1mg/Netmeds/PharmEasy B2B)</td>
+</tr>
+<tr>
+<td>Doctors</td>
+<td>Doctors must be registered medical practitioners; follow <strong>Telemedicine Practice Guidelines 2020</strong></td>
+</tr>
+<tr>
+<td>Lab tests</td>
+<td>Tie-up with NABL-accredited labs</td>
+</tr>
+<tr>
+<td>Train</td>
+<td><strong>IRCTC authorised agent</strong> (via a principal service provider)</td>
+</tr>
+<tr>
+<td>Flights / hotels</td>
+<td>Travel-API partner (GDS/consolidator such as TBO, Travelport, or similar); IATA if ticketing directly</td>
+</tr>
+<tr>
+<td>Bus / movies</td>
+<td>Aggregator partner API agreements</td>
+</tr>
+<tr>
+<td>Govt documents</td>
+<td>Can only be <strong>assisted service</strong> — agents apply on official portals (NSDL/UTIITSL for PAN, Passport Seva, etc.). Aadhaar biometric updates happen only at Aadhaar centres; we can book appointments/assist with online address update. Must clearly say &quot;we are not a government website&quot;.</td>
+</tr>
+<tr>
+<td>Real estate</td>
+<td><strong>RERA agent registration</strong> in each state where you broker deals</td>
+</tr>
+<tr>
+<td>Vehicle rental</td>
+<td><strong>Rent-a-cab / rent-a-motorcycle permit</strong> (commercial plates) from state transport dept; insurance</td>
+</tr>
+<tr>
+<td>Data protection</td>
+<td><strong>DPDP Act 2023 + DPDP Rules</strong> — consent notices, purpose limits, data-deletion requests, breach reporting, encrypted KYC documents</td>
+</tr>
+<tr>
+<td>App stores</td>
+<td>Apple Developer + Google Play accounts; health/finance apps get extra review</td>
+</tr>
+</tbody></table></div>
+<p>A detailed <code>docs/APPROVALS.md</code> with links will be written in Step 1.</p>
+
+<h2 id="s10"><span class="n">10</span>Integrations (all pluggable: mock + real)</h2>
+<p>Payments: Razorpay (UPI, card, netbanking, wallets) + COD + internal wallet → later Cashfree/PhonePe/Stripe
+Messaging: WhatsApp Cloud API · MSG91/Twilio SMS · Gmail API + SMTP · Firebase push · in-app chat (WebSocket)
+Location &amp; video: Google Maps · Daily/Zoom/Jitsi
+Logistics: Shiprocket/Delhivery
+AI: Claude · OpenAI · Grok · Gemini · any OpenAI-compatible (self-hosted) · video AI (Runway/Veo/Luma/Kling)
+Reports: Google Sheets export
+Partners: travel, pharmacy, lab, govt-service APIs (mock first)</p>
+<p><strong>AI Gateway</strong> gives one interface — <code>chat · stream · embed · vision · tools · moderate · generateVideo</code> — with per-task model choice, fallback order, retries, daily per-user limits, cost caps, usage/cost logs and PII-masked prompt logs, all managed from the admin panel.</p>
+
+<h2 id="s11"><span class="n">11</span>Roadmap — 50 steps</h2>
+<p>Every step ends with: code in the repo, commands run, <strong>tested</strong>, and a one-line &quot;next step&quot;. Nothing moves on until the step works.</p>
+<h3>Software components, phase by phase (in short)</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>Phase</th>
+<th>Software components built</th>
+<th>What it means in plain words</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>A. Foundation</strong> (1–8)</td>
+<td>Monorepo, Docker services (Postgres, Redis, MinIO, Mailpit), API skeleton, database schema, OTP/Google login, roles &amp; permissions, shared packages, web shell, mobile shell</td>
+<td>The &quot;ground floor&quot;: the project skeleton, database, login and the empty web + app that everything else plugs into.</td>
+</tr>
+<tr>
+<td><strong>B. Core</strong> (9–14)</td>
+<td>File upload service, address + maps, wallet ledger, loyalty/referral, notification engine + job queue, support tickets, unified orders/bookings</td>
+<td>Common building blocks every module reuses — so a plumber booking and a shirt order share the same wallet, notifications and &quot;My Orders&quot; page.</td>
+</tr>
+<tr>
+<td><strong>C. AI Gateway</strong> (15–17)</td>
+<td>One AI interface, adapters for Claude/OpenAI/Grok/Gemini/self-hosted, fallback + retry, cost/usage logs, admin AI settings</td>
+<td>A single &quot;AI switchboard&quot;: any feature asks for AI once, and the gateway picks the model, falls back if one fails, and keeps spending under the cap.</td>
+</tr>
+<tr>
+<td><strong>D. Marketplace</strong> (18–25)</td>
+<td>Catalogue, vendor onboarding/KYC, storefront, cart/wishlist/coupons, checkout, Razorpay, orders + GST invoice + returns, shipping</td>
+<td>The full online shop: seller lists a product → customer finds, pays → invoice → shipped → tracked → return/refund if needed.</td>
+</tr>
+<tr>
+<td><strong>E. Communication</strong> (26–29)</td>
+<td>SMS, email, WhatsApp, push notifications, real-time chat</td>
+<td>Every way the platform talks to people: OTPs, order updates on WhatsApp, emails, phone alerts, and live chat with sellers/support.</td>
+</tr>
+<tr>
+<td><strong>F. Chatbot</strong> (30–32)</td>
+<td>Knowledge base + vector search, NextZen Assistant with tools and guardrails, WhatsApp bot, human handoff</td>
+<td>The AI helper that answers in Hindi/English, finds products, tracks orders, books services, and passes to a human when needed.</td>
+</tr>
+<tr>
+<td><strong>G. Service modules</strong> (33–42)</td>
+<td>Partner dashboards, home services, healthcare, real estate, vehicle rental, travel, govt services, gardening</td>
+<td>The &quot;services&quot; side: each module reuses Core + payments + chat, and adds its own booking flow.</td>
+</tr>
+<tr>
+<td><strong>H. Admin &amp; intelligence</strong> (43–46)</td>
+<td>Admin panel, commissions/payouts/analytics, smart search &amp; recommendations, AI product tools</td>
+<td>The control room for the business team, plus smarter search and AI tools that write listings and make promo videos.</td>
+</tr>
+<tr>
+<td><strong>I. Mobile, hardening, launch</strong> (47–50)</td>
+<td>All mobile screens, legal + consent + DPDP, security hardening, automated tests + CI, deployment &amp; store builds</td>
+<td>Finishing: complete app, legal/safety, tests that run automatically, and putting it live on the web and app stores.</td>
+</tr>
+</tbody></table></div>
+<p><strong>A. Foundation</strong></p>
+<ol>
+<li>Monorepo (Turborepo + pnpm), lint/format, Docker Compose (Postgres+pgvector, Redis, MinIO, Mailpit), <code>.env.example</code>, <code>APPROVALS.md</code></li>
+<li>API skeleton: config, health check, logging, error format, Swagger at <code>/docs</code>, <code>/v1</code> versioning</li>
+<li>Prisma schema — identity, RBAC, core tables; first migration + seed</li>
+<li>Auth: phone OTP (mock SMS), JWT + refresh rotation, Google login</li>
+<li>RBAC guards &amp; permissions, audit log, rate limiting</li>
+<li>Shared packages: zod schemas, typed API client, i18n (hi/en), design tokens</li>
+<li>Web shell: Next.js + Tailwind + shadcn, layout, Hindi/English toggle, login screens</li>
+<li>Mobile shell: Expo, navigation, login, shared tokens + i18n</li>
+</ol>
+<p><strong>B. Core</strong>
+9. Secure file uploads (MinIO, type/size check, ClamAV scan, signed URLs)
+10. Addresses + Maps adapter (autocomplete, distance; mock + Google)
+11. Wallet (ledger), loyalty points, referrals
+12. Notifications engine (in-app + BullMQ queue) + templates
+13. Support tickets
+14. Unified orders/bookings model + &quot;My Orders &amp; Bookings&quot; (web + app)</p>
+<p><strong>C. AI Gateway</strong>
+15. Gateway interface + Claude / OpenAI / Grok / Gemini / OpenAI-compatible / mock adapters
+16. Fallback, retry, streaming, usage + cost logging, PII masking, limits &amp; caps
+17. Admin AI settings (encrypted keys, enable/disable, task routing, test console)</p>
+<p><strong>D. Marketplace</strong>
+18. Catalogue API: categories, brands, products, variants, inventory
+19. Vendor onboarding + KYC + vendor product management
+20. Storefront: home (search, banners, Shop/Services), category, product page, filters
+21. Cart, wishlist, coupons
+22. Checkout: address, COD, wallet
+23. Razorpay adapter: orders, verification, webhooks, refunds
+24. Order lifecycle, GST invoice PDF, returns &amp; refunds, reviews
+25. Shipping adapter (Shiprocket mock + real), tracking page</p>
+<p><strong>E. Communication</strong>
+26. SMS (MSG91/Twilio) + Email (SMTP/Gmail API) with templates
+27. WhatsApp Cloud API: OTP, templates, order updates, inbound webhook
+28. Push notifications (FCM) + user notification preferences
+29. Real-time chat: conversations, images/files, read receipts, support takeover</p>
+<p><strong>F. Chatbot</strong>
+30. Knowledge base + RAG (pgvector): catalogue, FAQs, policies
+31. NextZen Assistant: tool-calling, guardrails, confirm-before-action, web + app widget
+32. WhatsApp bot, human handoff, thumbs up/down, unresolved-queries dashboard
+— ★ <strong>Milestone 1: Marketplace MVP pilot-ready</strong></p>
+<p><strong>G. Service modules</strong>
+33. Vendor &amp; provider dashboards (earnings, payouts, schedule)
+34. Home services: catalogue, packages, slot booking
+35. Home services: provider assignment, live status/tracking, ratings, payouts
+36. Healthcare I: doctors, schedules, appointments, video consult
+37. Healthcare II: medicines with prescription upload, lab tests + home collection, records, reminders
+38. Real estate: listings, photos, filters, enquiries, site visits, owner dashboard, verified badge
+39. Vehicle rental: availability calendar, deposit, licence KYC, pickup/return inspection
+40. Travel: adapters + flows for train, bus, flight, hotel, movies, holiday packages (mock)
+41. Govt services: application → documents → fee → agent queue → status tracking
+42. Plants &amp; gardening: catalogue + gardener / garden-cleaning booking</p>
+<p><strong>H. Admin &amp; intelligence</strong>
+43. Admin I: users, vendors, providers, KYC approvals, catalogue, listings, orders, bookings
+44. Admin II: commissions, payouts, banners, coupons, analytics, integration settings, Sheets export
+45. Smart search &amp; recommendations (keyword + vector hybrid)
+46. AI tools: photo → title/description/SEO, moderation, Hindi↔English, image/video generation, admin assistant</p>
+<p><strong>I. Mobile, hardening, launch</strong>
+47. Mobile screens for all modules (done in sub-steps 47a–47h, one module each)
+48. Legal pages, consent flows, DPDP data rights (export/delete), security hardening (CSP, CSRF, headers)
+49. Test suites (unit, API, Playwright, mobile) + GitHub Actions CI
+50. Deployment: API + web hosting, EAS Android/iOS builds, store listings, SEO/performance, monitoring &amp; backups
+— ★ <strong>Milestone 2: Full platform</strong></p>
+
+<h2 id="s12"><span class="n">12</span>Decisions (confirmed 2026-12-03)</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>#</th>
+<th>Topic</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Code delivery</td>
+<td>Files written <strong>directly into <code>C:\Users\ravi\nextzen-bazar</code></strong>, run and tested each step; short summary + test commands to owner</td>
+</tr>
+<tr>
+<td>2</td>
+<td>First launch</td>
+<td><strong>Bihar</strong> (pilot city to fix later — Patna suggested). Scope: Shop + Home Services + NextZen Assistant first; other modules built but switched off</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Spend</td>
+<td><strong>Local only (₹0)</strong> until everything is tested; hosting decided after</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Business</td>
+<td>Brand <strong>NextZen Bazar</strong> · Owner: <strong>Ravi Kumar</strong> (sole proprietor) · GSTIN: not yet · Support: <strong>8851015209</strong> · Logo: not yet — a temporary text logo + theme will be designed in Step 6/7</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Domain</td>
+<td>Not bought yet — buy after testing</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Git</td>
+<td>Local git commits from Step 1; GitHub remote to be provided by owner; <strong>no push without approval</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Nexora</td>
+<td><strong>Not related</strong> — NextZen Bazar starts from scratch</td>
+</tr>
+</tbody></table></div>
+<p><strong>Notes on these decisions</strong></p>
+<ul>
+<li><strong>GST:</strong> an online marketplace operator must register for GST (and collect TCS on seller sales) regardless of turnover. Not needed for local building/testing; needed <strong>before the first real sale</strong>.</li>
+<li><strong>Sole proprietor</strong> is fine for Razorpay (PAN + bank account of the proprietor) and for app-store accounts; a company/LLP can be formed later.</li>
+<li><strong>Bihar:</strong> Hindi is the default language for Bihar users; English toggle available.</li>
+</ul>
+</main>
+<footer class="band">NextZen Bazar · owner Ravi Kumar · support 8851015209 · plan dated 2026-12-03 · status: planning, nothing built yet.</footer>
+</body></html>
