@@ -130,3 +130,35 @@ test('verifyOtp stores tokens; logout clears them even if the server call fails'
   await assert.rejects(api.auth.logout());
   assert.equal(store.getRefreshToken(), null);
 });
+
+test('custom refreshSession (web cookie flow) is used instead of /auth/refresh', async () => {
+  const store = createMemoryTokenStore(); // no refresh token in JS — it lives in an httpOnly cookie
+  const { f, calls } = fakeFetch((url, init) => {
+    const auth = (init.headers as Record<string, string>).authorization;
+    return auth === 'Bearer fresh' ? { status: 200, body: { ok: 1 } } : { status: 401 };
+  });
+  let refreshes = 0;
+  const api = createApiClient({
+    baseUrl: 'http://x/v1',
+    fetch: f,
+    tokens: store,
+    refreshSession: async () => {
+      refreshes++;
+      await store.setTokens({ ...tokensFor(9), accessToken: 'fresh', refreshToken: '' });
+      return true;
+    },
+  });
+  assert.deepEqual(await Promise.all([api.get('/a'), api.get('/b')]), [{ ok: 1 }, { ok: 1 }]);
+  assert.equal(refreshes, 1);
+  assert.ok(!calls.some((c) => c.url.pathname.endsWith('/auth/refresh')));
+
+  let expired = 0;
+  const api2 = createApiClient({
+    baseUrl: 'http://x/v1',
+    fetch: fakeFetch(() => ({ status: 401 })).f,
+    refreshSession: async () => false,
+    onSessionExpired: () => expired++,
+  });
+  await assert.rejects(api2.get('/a'), (e: ApiError) => e.status === 401);
+  assert.equal(expired, 1);
+});

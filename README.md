@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 6 of 50 — shared packages: `@nextzen/i18n` (Hindi default + English, typed keys), `@nextzen/ui-tokens` (crimson + marigold, light/dark, WCAG-checked, CSS + Tailwind v4 output), typed API client in `@nextzen/shared` (auto-refresh, ApiError). Login: phone OTP (mock code 123456) or Google (mock token `mock:email:Name`). DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 7 of 50 — website shell `apps/web` (Next.js 16 + Tailwind v4 + shadcn-style UI) on http://localhost:3050: Hindi/English toggle (Hindi default), phone OTP login (mock code 123456), Google test login, account page, logout. Refresh token stays in an httpOnly cookie (`/api/session/*`). Shared packages: `@nextzen/i18n`, `@nextzen/ui-tokens`, `@nextzen/shared` (typed API client). Run everything: `pnpm dev` (API 4050 + web 3050). DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 

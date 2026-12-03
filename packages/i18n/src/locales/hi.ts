@@ -44,6 +44,12 @@ export const hi: Messages = {
     shopSection: 'शॉप',
     servicesSection: 'सेवाएँ',
     comingSoon: '{{city}} में जल्द आ रहा है',
+    liveIn: 'अब {{city}} में उपलब्ध',
+    cityPatna: 'पटना',
+    whatDoYouNeed: 'आज आपको क्या चाहिए?',
+    soon: 'जल्द',
+    assistantTitle: 'नेक्स्टज़ेन सहायक',
+    assistantText: 'हिन्दी या अंग्रेज़ी में पूछें — सामान खोजें, सेवा बुक करें, ऑर्डर ट्रैक करें।',
     deliverTo: '{{pincode}} पर डिलीवरी',
   },
   auth: {
@@ -60,6 +66,20 @@ export const hi: Messages = {
     continueWithGoogle: 'Google से जारी रखें',
     logout: 'लॉग आउट',
     terms: 'आगे बढ़कर आप हमारी शर्तों और गोपनीयता नीति से सहमत होते हैं',
+    login: 'लॉग इन',
+    or: 'या',
+    welcome: 'स्वागत है, {{name}}',
+    welcomeNew: 'नेक्स्टज़ेन बाज़ार में आपका स्वागत है!',
+    invalidCode: 'कोड गलत है या उसकी समय-सीमा खत्म हो गई। फिर से कोशिश करें।',
+    testModeHint: 'टेस्ट मोड: कोड {{code}} डालें',
+  },
+  account: {
+    title: 'मेरा खाता',
+    name: 'नाम',
+    phone: 'मोबाइल',
+    email: 'ईमेल',
+    roles: 'भूमिकाएँ',
+    notSet: 'नहीं दिया गया',
   },
   errors: {
     generic: 'कुछ गलत हो गया। कृपया फिर से कोशिश करें।',
@@ -78,5 +98,6 @@ export const hi: Messages = {
   support: {
     callUs: 'हमें {{phone}} पर कॉल करें',
     hours: 'सहायता का समय: {{hours}}',
+    rights: '© {{year}} {{owner}}। सर्वाधिकार सुरक्षित।',
   },
 };

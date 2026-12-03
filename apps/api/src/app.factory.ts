@@ -1,5 +1,6 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { APP_NAME } from '@nextzen/shared';
 import helmet from 'helmet';
@@ -12,7 +13,8 @@ import { loadEnv } from './config/env';
 /** Builds the configured app (used by main.ts and by tests). */
 export async function createApp(): Promise<INestApplication> {
   const env = loadEnv();
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.useLogger(app.get(Logger));
   app.use(requestContextMiddleware); // first: request id + context for audit logs

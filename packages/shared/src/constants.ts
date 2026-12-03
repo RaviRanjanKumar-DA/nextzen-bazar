@@ -1,6 +1,8 @@
 /** Brand + platform constants shared by web, mobile and API. */
 export const APP_NAME = 'NextZen Bazar';
 export const SUPPORT_PHONE = '8851015209';
+/** Legal entity (sole proprietor) shown in footer and invoices. */
+export const LEGAL_NAME = 'Ravi Kumar';
 export const DEFAULT_LOCALE = 'hi' as const;
 export const SUPPORTED_LOCALES = ['hi', 'en'] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];

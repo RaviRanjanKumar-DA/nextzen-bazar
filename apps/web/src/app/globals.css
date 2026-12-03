@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import '@nextzen/ui-tokens/tokens.css';
+@import '@nextzen/ui-tokens/tailwind.css';
+
+@layer base {
+  html {
+    background: var(--nz-bg);
+    color: var(--nz-text);
+    font-family: var(--nz-font-sans);
+    line-height: 1.55;
+    -webkit-text-size-adjust: 100%;
+  }
+  :focus-visible {
+    outline: 2px solid var(--nz-focus);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--nz-font-display);
+    line-height: 1.2;
+  }
+}

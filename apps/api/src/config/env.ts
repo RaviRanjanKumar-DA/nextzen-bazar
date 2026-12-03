@@ -30,6 +30,8 @@ const EnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     API_PORT: z.coerce.number().int().positive().default(4050),
     WEB_URL: z.string().url().default('http://localhost:3050'),
+    /** Express 'trust proxy': which hops may set X-Forwarded-For (web server, load balancer). */
+    TRUST_PROXY: z.string().default('loopback'),
     DATABASE_URL: z.string().startsWith('postgresql://'),
     REDIS_URL: z.string().startsWith('redis://'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

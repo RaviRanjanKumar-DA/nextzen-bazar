@@ -1,0 +1,153 @@
+'use client';
+
+import {
+  ApiError,
+  createApiClient,
+  createMemoryTokenStore,
+  type ApiClient,
+  type AuthUser,
+} from '@nextzen/shared';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { BrowserSession } from '@/lib/auth-utils';
+import { useI18n } from './i18n-provider';
+
+type Status = 'loading' | 'in' | 'out';
+type Session = {
+  status: Status;
+  user: AuthUser | null;
+  api: ApiClient;
+  loginWithOtp: (phone: string, code: string) => Promise<BrowserSession>;
+  loginWithGoogle: (idToken: string) => Promise<BrowserSession>;
+  logout: () => Promise<void>;
+};
+const Ctx = createContext<Session | null>(null);
+
+/** Calls our own /api/session/* routes, which keep the refresh token in an httpOnly cookie. */
+async function sessionCall(action: string, body?: unknown): Promise<BrowserSession> {
+  const res = await fetch(`/api/session/${action}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch((e: unknown) => {
+    throw new ApiError(0, 'NETWORK_ERROR', 'No internet connection', String(e));
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: { code?: string; message?: string; details?: unknown; requestId?: string };
+  };
+  if (!res.ok) {
+    const e = data.error;
+    throw new ApiError(
+      res.status,
+      e?.code ?? `HTTP_${res.status}`,
+      e?.message ?? res.statusText,
+      e?.details,
+      e?.requestId,
+    );
+  }
+  return data as BrowserSession;
+}
+
+/** Serialises refreshes across tabs, so two tabs never send the same (rotating) refresh token. */
+async function withRefreshLock(fn: () => Promise<boolean>): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.locks) return fn();
+  const r: unknown = await navigator.locks.request('nz-session-refresh', fn); // resolves to fn's result
+  return r === true;
+}
+
+export function SessionProvider({
+  hasSession,
+  children,
+}: {
+  hasSession: boolean; // server saw the refresh cookie
+  children: ReactNode;
+}) {
+  const { locale } = useI18n();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<Status>(hasSession ? 'loading' : 'out');
+
+  const tokens = useMemo(() => createMemoryTokenStore(), []);
+  const accept = useCallback(
+    (s: BrowserSession) => {
+      tokens.setTokens({ ...s, refreshToken: '', refreshTokenExpiresAt: '' });
+      setUser(s.user);
+      setStatus('in');
+      return s;
+    },
+    [tokens],
+  );
+  const refresh = useCallback(
+    () =>
+      withRefreshLock(async () => {
+        try {
+          accept(await sessionCall('refresh'));
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    [accept],
+  );
+
+  const api = useMemo(
+    () =>
+      createApiClient({
+        baseUrl: `${process.env.NEXT_PUBLIC_API_URL}/v1`,
+        tokens,
+        locale: () => localeRef.current,
+        refreshSession: refresh,
+        onSessionExpired: () => {
+          setUser(null);
+          setStatus('out');
+        },
+      }),
+    [tokens, refresh],
+  );
+
+  // On page load the access token is gone (memory only) — get a new one from the cookie.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!hasSession || started.current) return;
+    started.current = true;
+    void refresh().then((ok) => {
+      if (!ok) {
+        tokens.clear();
+        setStatus('out');
+      }
+    });
+  }, [hasSession, refresh, tokens]);
+
+  const value = useMemo<Session>(
+    () => ({
+      status,
+      user,
+      api,
+      loginWithOtp: async (phone, code) => accept(await sessionCall('otp-verify', { phone, code })),
+      loginWithGoogle: async (idToken) => accept(await sessionCall('google', { idToken })),
+      logout: async () => {
+        await fetch('/api/session/logout', { method: 'POST' }).catch(() => undefined);
+        tokens.clear();
+        setUser(null);
+        setStatus('out');
+      },
+    }),
+    [status, user, api, accept, tokens],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useSession(): Session {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useSession outside SessionProvider');
+  return v;
+}

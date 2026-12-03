@@ -49,6 +49,11 @@ export interface ApiClientOptions {
   /** Called once when the session cannot be refreshed (show the login screen). */
   onSessionExpired?: () => void;
   timeoutMs?: number;
+  /**
+   * Replaces the built-in refresh (web: a same-origin call that uses the httpOnly cookie).
+   * Must store the new access token in `tokens` and resolve true, or resolve false.
+   */
+  refreshSession?: () => Promise<boolean>;
 }
 
 export interface RequestOptions {
@@ -108,7 +113,8 @@ export function createApiClient(opts: ApiClientOptions) {
       );
     }
 
-    if (res.status === 401 && useAuth && !retried && (await tokens.getRefreshToken())) {
+    const canRefresh = opts.refreshSession ? true : Boolean(await tokens.getRefreshToken());
+    if (res.status === 401 && useAuth && !retried && canRefresh) {
       if (await refreshOnce()) return raw<T>(method, path, o, true);
     }
 
@@ -135,6 +141,10 @@ export function createApiClient(opts: ApiClientOptions) {
   function refreshOnce(): Promise<boolean> {
     refreshing ??= (async () => {
       try {
+        if (opts.refreshSession) {
+          if (await opts.refreshSession()) return true;
+          throw new Error('refresh failed');
+        }
         const rt = await tokens.getRefreshToken();
         if (!rt) return false;
         const r = await raw<AuthResult>(

@@ -42,6 +42,12 @@ export const en = {
     shopSection: 'Shop',
     servicesSection: 'Services',
     comingSoon: 'Coming soon to {{city}}',
+    liveIn: 'Now live in {{city}}',
+    cityPatna: 'Patna',
+    whatDoYouNeed: 'What do you need today?',
+    soon: 'Soon',
+    assistantTitle: 'NextZen Assistant',
+    assistantText: 'Ask in Hindi or English — find products, book services, track orders.',
     deliverTo: 'Deliver to {{pincode}}',
   },
   auth: {
@@ -58,6 +64,20 @@ export const en = {
     continueWithGoogle: 'Continue with Google',
     logout: 'Log out',
     terms: 'By continuing you agree to our Terms and Privacy Policy',
+    login: 'Log in',
+    or: 'or',
+    welcome: 'Welcome, {{name}}',
+    welcomeNew: 'Welcome to NextZen Bazar!',
+    invalidCode: 'Wrong or expired code. Please try again.',
+    testModeHint: 'Test mode: use code {{code}}',
+  },
+  account: {
+    title: 'My account',
+    name: 'Name',
+    phone: 'Mobile',
+    email: 'Email',
+    roles: 'Roles',
+    notSet: 'Not set',
   },
   errors: {
     generic: 'Something went wrong. Please try again.',
@@ -76,5 +96,6 @@ export const en = {
   support: {
     callUs: 'Call us at {{phone}}',
     hours: 'Support hours: {{hours}}',
+    rights: '© {{year}} {{owner}}. All rights reserved.',
   },
 };

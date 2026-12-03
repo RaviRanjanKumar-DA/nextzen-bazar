@@ -6,6 +6,26 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@nextzen/api", "start"],
       "port": 4050
+    },
+    {
+      "name": "api-4051",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@nextzen/api", "start"],
+      "env": { "API_PORT": "4051" },
+      "port": 4051
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@nextzen/web", "dev"],
+      "port": 3050
+    },
+    {
+      "name": "web-4051",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@nextzen/web", "dev"],
+      "env": { "API_URL": "http://localhost:4051" },
+      "port": 3050
     }
   ]
 }
