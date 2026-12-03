@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
-import { Pool } from 'pg';
 import { ENV, type Env } from '../config/env';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface CheckResult {
   ok: boolean;
@@ -9,18 +9,15 @@ export interface CheckResult {
   error?: string;
 }
 
-/** Pings Postgres and Redis. (Postgres moves to Prisma in Step 3.) */
+/** Pings Postgres (via Prisma) and Redis. */
 @Injectable()
 export class HealthService implements OnModuleDestroy {
-  private readonly pg: Pool;
   private readonly redis: Redis;
 
-  constructor(@Inject(ENV) env: Env) {
-    this.pg = new Pool({
-      connectionString: env.DATABASE_URL,
-      max: 2,
-      connectionTimeoutMillis: 2000,
-    });
+  constructor(
+    @Inject(ENV) env: Env,
+    private readonly prisma: PrismaService,
+  ) {
     this.redis = new Redis(env.REDIS_URL, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
@@ -31,7 +28,7 @@ export class HealthService implements OnModuleDestroy {
   async check(): Promise<{ database: CheckResult; redis: CheckResult }> {
     const [database, redis] = await Promise.all([
       this.time(async () => {
-        await this.pg.query('select 1');
+        await this.prisma.$queryRaw`select 1`;
       }),
       this.time(async () => {
         if (this.redis.status === 'wait') await this.redis.connect();
@@ -51,12 +48,12 @@ export class HealthService implements OnModuleDestroy {
       return {
         ok: false,
         ms: Math.round(performance.now() - start),
-        error: e instanceof Error ? e.message : String(e),
+        error: e instanceof Error ? e.message.split('\n')[0] : String(e),
       };
     }
   }
 
   async onModuleDestroy(): Promise<void> {
-    await Promise.allSettled([this.pg.end(), this.redis.quit()]);
+    await Promise.allSettled([this.redis.quit()]);
   }
 }

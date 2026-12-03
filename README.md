@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 2 of 50 — API skeleton (health, logging, errors, Swagger, /v1). Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 3 of 50 — database schema (identity, RBAC, core) + seed. DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 

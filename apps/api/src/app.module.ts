@@ -4,6 +4,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { ConfigModule } from './config/config.module';
 import { loadEnv } from './config/env';
 import { HealthModule } from './health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 const env = loadEnv();
 
@@ -30,6 +31,7 @@ const env = loadEnv();
             : undefined,
       },
     }),
+    PrismaModule,
     HealthModule,
   ],
 })
