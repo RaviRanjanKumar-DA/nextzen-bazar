@@ -365,7 +365,7 @@ footer{max-width:880px;margin:56px auto 0;color:var(--mute);font-size:14px;borde
 </tr>
 </tbody></table></div>
 <p><strong>Local ports chosen to avoid clashing with your other projects:</strong>
-web <code>3050</code> · api <code>4050</code> · Postgres <code>5450</code> · Redis <code>6390</code> · MinIO (file storage) <code>9050/9051</code> · Mailpit (test inbox) <code>8050</code></p>
+web <code>3050</code> · api <code>4050</code> · Postgres <code>5450</code> · Redis <code>6390</code> · S3 storage (SeaweedFS) <code>9050/9051</code> · Mailpit (test inbox) <code>8050</code></p>
 <p><strong>Usage-based costs (approx., verify at signup):</strong> Razorpay ~2% per payment · SMS OTP ~₹0.15–0.25 each · WhatsApp ~₹0.12 per utility message, ~₹0.80 per marketing message · AI APIs pay-per-use (capped from admin) · Apple developer $99/yr · Google Play $25 once · domain ~₹800/yr.</p>
 
 <h2 id="s6"><span class="n">6</span>HOW — architecture</h2>
@@ -387,7 +387,7 @@ Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                
                         │         │          │          │
                  ┌──────▼──┐ ┌────▼────┐ ┌───▼─────┐ ┌──▼──────────────────┐
                  │Postgres │ │ Redis   │ │ S3 /    │ │ Outside services:   │
-                 │+pgvector│ │ cache,  │ │ MinIO   │ │ Razorpay, MSG91,    │
+                 │+pgvector│ │ cache,  │ │ S3 obj. │ │ Razorpay, MSG91,    │
                  │(Prisma) │ │ queues  │ │ files   │ │ Gmail/SMTP, FCM,    │
                  └─────────┘ │(BullMQ) │ └─────────┘ │ Google Maps, Daily, │
                              └─────────┘             │ Shiprocket, Claude, │
@@ -435,7 +435,7 @@ Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                
 </tr>
 <tr>
 <td>Files</td>
-<td>S3-compatible (MinIO locally; Cloudflare R2 / AWS S3 later), ClamAV virus scan</td>
+<td>S3-compatible (SeaweedFS locally; Cloudflare R2 / AWS S3 later), ClamAV virus scan</td>
 </tr>
 <tr>
 <td>Auth</td>
@@ -482,7 +482,7 @@ Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                
 │  ├─ ui-tokens/              colours, spacing, typography (web + mobile)
 │  └─ config/                 eslint, tsconfig, prettier presets
 ├─ docs/                      this overview, approvals checklist, API notes
-├─ docker-compose.yml         postgres, redis, minio, mailpit, clamav
+├─ docker-compose.yml         postgres, redis, s3 (seaweedfs), mailpit
 ├─ .env.example
 ├─ turbo.json · pnpm-workspace.yaml
 └─ .github/workflows/ci.yml
@@ -650,7 +650,7 @@ Partners: travel, pharmacy, lab, govt-service APIs (mock first)</p>
 </thead>
 <tbody><tr>
 <td><strong>A. Foundation</strong> (1–8)</td>
-<td>Monorepo, Docker services (Postgres, Redis, MinIO, Mailpit), API skeleton, database schema, OTP/Google login, roles &amp; permissions, shared packages, web shell, mobile shell</td>
+<td>Monorepo, Docker services (Postgres, Redis, S3 storage, Mailpit), API skeleton, database schema, OTP/Google login, roles &amp; permissions, shared packages, web shell, mobile shell</td>
 <td>The &quot;ground floor&quot;: the project skeleton, database, login and the empty web + app that everything else plugs into.</td>
 </tr>
 <tr>
@@ -696,7 +696,7 @@ Partners: travel, pharmacy, lab, govt-service APIs (mock first)</p>
 </tbody></table></div>
 <p><strong>A. Foundation</strong></p>
 <ol>
-<li>Monorepo (Turborepo + pnpm), lint/format, Docker Compose (Postgres+pgvector, Redis, MinIO, Mailpit), <code>.env.example</code>, <code>APPROVALS.md</code></li>
+<li>Monorepo (Turborepo + pnpm), lint/format, Docker Compose (Postgres+pgvector, Redis, S3 storage, Mailpit), <code>.env.example</code>, <code>APPROVALS.md</code></li>
 <li>API skeleton: config, health check, logging, error format, Swagger at <code>/docs</code>, <code>/v1</code> versioning</li>
 <li>Prisma schema — identity, RBAC, core tables; first migration + seed</li>
 <li>Auth: phone OTP (mock SMS), JWT + refresh rotation, Google login</li>
@@ -705,57 +705,15 @@ Partners: travel, pharmacy, lab, govt-service APIs (mock first)</p>
 <li>Web shell: Next.js + Tailwind + shadcn, layout, Hindi/English toggle, login screens</li>
 <li>Mobile shell: Expo, navigation, login, shared tokens + i18n</li>
 </ol>
-<p><strong>B. Core</strong>
-9. Secure file uploads (MinIO, type/size check, ClamAV scan, signed URLs)
-10. Addresses + Maps adapter (autocomplete, distance; mock + Google)
-11. Wallet (ledger), loyalty points, referrals
-12. Notifications engine (in-app + BullMQ queue) + templates
-13. Support tickets
-14. Unified orders/bookings model + &quot;My Orders &amp; Bookings&quot; (web + app)</p>
-<p><strong>C. AI Gateway</strong>
-15. Gateway interface + Claude / OpenAI / Grok / Gemini / OpenAI-compatible / mock adapters
-16. Fallback, retry, streaming, usage + cost logging, PII masking, limits &amp; caps
-17. Admin AI settings (encrypted keys, enable/disable, task routing, test console)</p>
-<p><strong>D. Marketplace</strong>
-18. Catalogue API: categories, brands, products, variants, inventory
-19. Vendor onboarding + KYC + vendor product management
-20. Storefront: home (search, banners, Shop/Services), category, product page, filters
-21. Cart, wishlist, coupons
-22. Checkout: address, COD, wallet
-23. Razorpay adapter: orders, verification, webhooks, refunds
-24. Order lifecycle, GST invoice PDF, returns &amp; refunds, reviews
-25. Shipping adapter (Shiprocket mock + real), tracking page</p>
-<p><strong>E. Communication</strong>
-26. SMS (MSG91/Twilio) + Email (SMTP/Gmail API) with templates
-27. WhatsApp Cloud API: OTP, templates, order updates, inbound webhook
-28. Push notifications (FCM) + user notification preferences
-29. Real-time chat: conversations, images/files, read receipts, support takeover</p>
-<p><strong>F. Chatbot</strong>
-30. Knowledge base + RAG (pgvector): catalogue, FAQs, policies
-31. NextZen Assistant: tool-calling, guardrails, confirm-before-action, web + app widget
-32. WhatsApp bot, human handoff, thumbs up/down, unresolved-queries dashboard
+<p><strong>B. Core</strong> 9. Secure file uploads (S3 storage, type/size check, ClamAV scan, signed URLs) 10. Addresses + Maps adapter (autocomplete, distance; mock + Google) 11. Wallet (ledger), loyalty points, referrals 12. Notifications engine (in-app + BullMQ queue) + templates 13. Support tickets 14. Unified orders/bookings model + &quot;My Orders &amp; Bookings&quot; (web + app)</p>
+<p><strong>C. AI Gateway</strong> 15. Gateway interface + Claude / OpenAI / Grok / Gemini / OpenAI-compatible / mock adapters 16. Fallback, retry, streaming, usage + cost logging, PII masking, limits &amp; caps 17. Admin AI settings (encrypted keys, enable/disable, task routing, test console)</p>
+<p><strong>D. Marketplace</strong> 18. Catalogue API: categories, brands, products, variants, inventory 19. Vendor onboarding + KYC + vendor product management 20. Storefront: home (search, banners, Shop/Services), category, product page, filters 21. Cart, wishlist, coupons 22. Checkout: address, COD, wallet 23. Razorpay adapter: orders, verification, webhooks, refunds 24. Order lifecycle, GST invoice PDF, returns &amp; refunds, reviews 25. Shipping adapter (Shiprocket mock + real), tracking page</p>
+<p><strong>E. Communication</strong> 26. SMS (MSG91/Twilio) + Email (SMTP/Gmail API) with templates 27. WhatsApp Cloud API: OTP, templates, order updates, inbound webhook 28. Push notifications (FCM) + user notification preferences 29. Real-time chat: conversations, images/files, read receipts, support takeover</p>
+<p><strong>F. Chatbot</strong> 30. Knowledge base + RAG (pgvector): catalogue, FAQs, policies 31. NextZen Assistant: tool-calling, guardrails, confirm-before-action, web + app widget 32. WhatsApp bot, human handoff, thumbs up/down, unresolved-queries dashboard
 — ★ <strong>Milestone 1: Marketplace MVP pilot-ready</strong></p>
-<p><strong>G. Service modules</strong>
-33. Vendor &amp; provider dashboards (earnings, payouts, schedule)
-34. Home services: catalogue, packages, slot booking
-35. Home services: provider assignment, live status/tracking, ratings, payouts
-36. Healthcare I: doctors, schedules, appointments, video consult
-37. Healthcare II: medicines with prescription upload, lab tests + home collection, records, reminders
-38. Real estate: listings, photos, filters, enquiries, site visits, owner dashboard, verified badge
-39. Vehicle rental: availability calendar, deposit, licence KYC, pickup/return inspection
-40. Travel: adapters + flows for train, bus, flight, hotel, movies, holiday packages (mock)
-41. Govt services: application → documents → fee → agent queue → status tracking
-42. Plants &amp; gardening: catalogue + gardener / garden-cleaning booking</p>
-<p><strong>H. Admin &amp; intelligence</strong>
-43. Admin I: users, vendors, providers, KYC approvals, catalogue, listings, orders, bookings
-44. Admin II: commissions, payouts, banners, coupons, analytics, integration settings, Sheets export
-45. Smart search &amp; recommendations (keyword + vector hybrid)
-46. AI tools: photo → title/description/SEO, moderation, Hindi↔English, image/video generation, admin assistant</p>
-<p><strong>I. Mobile, hardening, launch</strong>
-47. Mobile screens for all modules (done in sub-steps 47a–47h, one module each)
-48. Legal pages, consent flows, DPDP data rights (export/delete), security hardening (CSP, CSRF, headers)
-49. Test suites (unit, API, Playwright, mobile) + GitHub Actions CI
-50. Deployment: API + web hosting, EAS Android/iOS builds, store listings, SEO/performance, monitoring &amp; backups
+<p><strong>G. Service modules</strong> 33. Vendor &amp; provider dashboards (earnings, payouts, schedule) 34. Home services: catalogue, packages, slot booking 35. Home services: provider assignment, live status/tracking, ratings, payouts 36. Healthcare I: doctors, schedules, appointments, video consult 37. Healthcare II: medicines with prescription upload, lab tests + home collection, records, reminders 38. Real estate: listings, photos, filters, enquiries, site visits, owner dashboard, verified badge 39. Vehicle rental: availability calendar, deposit, licence KYC, pickup/return inspection 40. Travel: adapters + flows for train, bus, flight, hotel, movies, holiday packages (mock) 41. Govt services: application → documents → fee → agent queue → status tracking 42. Plants &amp; gardening: catalogue + gardener / garden-cleaning booking</p>
+<p><strong>H. Admin &amp; intelligence</strong> 43. Admin I: users, vendors, providers, KYC approvals, catalogue, listings, orders, bookings 44. Admin II: commissions, payouts, banners, coupons, analytics, integration settings, Sheets export 45. Smart search &amp; recommendations (keyword + vector hybrid) 46. AI tools: photo → title/description/SEO, moderation, Hindi↔English, image/video generation, admin assistant</p>
+<p><strong>I. Mobile, hardening, launch</strong> 47. Mobile screens for all modules (done in sub-steps 47a–47h, one module each) 48. Legal pages, consent flows, DPDP data rights (export/delete), security hardening (CSP, CSRF, headers) 49. Test suites (unit, API, Playwright, mobile) + GitHub Actions CI 50. Deployment: API + web hosting, EAS Android/iOS builds, store listings, SEO/performance, monitoring &amp; backups
 — ★ <strong>Milestone 2: Full platform</strong></p>
 
 <h2 id="s12"><span class="n">12</span>Decisions (confirmed 2026-12-03)</h2>
