@@ -1,0 +1,40 @@
+{
+  "name": "@nextzen/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NextZen Bazar API (NestJS, REST /v1)",
+  "scripts": {
+    "dev": "nest start --watch",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "node --test \"dist/**/*.test.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/swagger": "^11.4.8",
+    "@nextzen/shared": "workspace:*",
+    "helmet": "^8.3.0",
+    "ioredis": "^6.1.1",
+    "nestjs-pino": "^5.3.2",
+    "pg": "^8.23.1",
+    "pino-http": "^11.0.0",
+    "pino-pretty": "^13.2.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/schematics": "^11.1.0",
+    "@nextzen/config": "workspace:*",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.16.0",
+    "typescript": "^5.9.3"
+  }
+}

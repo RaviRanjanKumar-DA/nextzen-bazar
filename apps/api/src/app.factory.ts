@@ -1,0 +1,34 @@
+import { INestApplication, VersioningType } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { APP_NAME } from '@nextzen/shared';
+import helmet from 'helmet';
+import { Logger } from 'nestjs-pino';
+import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/http-exception.filter';
+import { loadEnv } from './config/env';
+
+/** Builds the configured app (used by main.ts and by tests). */
+export async function createApp(): Promise<INestApplication> {
+  const env = loadEnv();
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+
+  app.useLogger(app.get(Logger));
+  app.use(helmet());
+  app.enableCors({ origin: [env.WEB_URL], credentials: true });
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' }); // → /v1/...
+  app.useGlobalFilters(new HttpExceptionFilter());
+  app.enableShutdownHooks();
+
+  const doc = new DocumentBuilder()
+    .setTitle(`${APP_NAME} API`)
+    .setDescription('REST API for web, mobile and partner apps. All routes are versioned (/v1).')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, doc), {
+    jsonDocumentUrl: 'docs-json',
+  });
+
+  return app;
+}

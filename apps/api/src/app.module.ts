@@ -1,0 +1,36 @@
+import { randomUUID } from 'node:crypto';
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import { ConfigModule } from './config/config.module';
+import { loadEnv } from './config/env';
+import { HealthModule } from './health/health.module';
+
+const env = loadEnv();
+
+@Module({
+  imports: [
+    ConfigModule,
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL,
+        // Reuse an incoming X-Request-Id (from a proxy) or create one; echoed back in the response.
+        genReqId: (req, res) => {
+          const id = (req.headers['x-request-id'] as string | undefined) ?? randomUUID();
+          res.setHeader('X-Request-Id', id);
+          return id;
+        },
+        // Never log secrets.
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        transport:
+          env.NODE_ENV === 'development'
+            ? {
+                target: 'pino-pretty',
+                options: { singleLine: true, translateTime: 'SYS:HH:MM:ss' },
+              }
+            : undefined,
+      },
+    }),
+    HealthModule,
+  ],
+})
+export class AppModule {}
