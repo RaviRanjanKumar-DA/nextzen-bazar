@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   googleLoginSchema,
@@ -11,7 +11,7 @@ import {
 import type { Request } from 'express';
 import { ZodPipe } from '../common/zod.pipe';
 import { AuthService } from './auth.service';
-import { CurrentUser, JwtAuthGuard, type RequestUser } from './jwt.guard';
+import { CurrentUser, Public, RateLimit, type RequestUser } from '../access/decorators';
 import { OtpService } from './otp.service';
 import type { ClientInfo } from './token.service';
 
@@ -29,6 +29,8 @@ export class AuthController {
 
   @Post('otp/request')
   @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
   @ApiOperation({ summary: 'Send a login code to a mobile number (SMS or WhatsApp)' })
   @ApiBody({ schema: { example: { phone: '9876543210', channel: 'sms' } } })
   async requestOtp(@Body(new ZodPipe(otpRequestSchema)) body: OtpRequest, @Req() req: Request) {
@@ -38,6 +40,8 @@ export class AuthController {
 
   @Post('otp/verify')
   @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
   @ApiOperation({ summary: 'Log in (or sign up) with the code. Returns tokens + user.' })
   @ApiBody({ schema: { example: { phone: '9876543210', code: '123456' } } })
   verifyOtp(@Body(new ZodPipe(otpVerifySchema)) body: OtpVerify, @Req() req: Request) {
@@ -46,6 +50,8 @@ export class AuthController {
 
   @Post('google')
   @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
   @ApiOperation({ summary: 'Log in with a Google ID token' })
   @ApiBody({ schema: { example: { idToken: 'mock:you@example.com:Your Name' } } })
   google(@Body(new ZodPipe(googleLoginSchema)) body: { idToken: string }, @Req() req: Request) {
@@ -54,6 +60,8 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
   @ApiOperation({ summary: 'Swap a refresh token for a new token pair (rotation)' })
   @ApiBody({ schema: { example: { refreshToken: '…' } } })
   refresh(@Body(new ZodPipe(refreshSchema)) body: { refreshToken: string }, @Req() req: Request) {
@@ -62,6 +70,8 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
   @ApiOperation({ summary: 'Log out this device (revokes its refresh tokens)' })
   @ApiBody({ schema: { example: { refreshToken: '…' } } })
   async logout(@Body(new ZodPipe(refreshSchema)) body: { refreshToken: string }) {
@@ -70,10 +80,9 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Current user' })
-  me(@CurrentUser() user: RequestUser) {
-    return this.auth.me(user.id);
+  @ApiOperation({ summary: 'Current user with roles and permissions' })
+  async me(@CurrentUser() user: RequestUser) {
+    return { ...(await this.auth.me(user.id)), permissions: user.permissions };
   }
 }

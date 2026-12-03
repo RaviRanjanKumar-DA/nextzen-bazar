@@ -24,7 +24,7 @@ async function post(path: string, body: unknown, headers: Record<string, string>
 async function clearLimits(phone?: string) {
   const { REDIS } = await import('../redis/redis.module');
   const redis = app.get<import('ioredis').default>(REDIS);
-  const keys = await redis.keys('otp:rl:ip:*');
+  const keys = [...(await redis.keys('otp:rl:ip:*')), ...(await redis.keys('rl:*'))];
   if (phone) keys.push(`otp:cooldown:${phone}`);
   if (keys.length) await redis.del(...keys);
 }

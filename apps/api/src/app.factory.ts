@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { APP_NAME } from '@nextzen/shared';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
+import { requestContextMiddleware } from './access/request-context';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { loadEnv } from './config/env';
@@ -14,6 +15,7 @@ export async function createApp(): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
   app.useLogger(app.get(Logger));
+  app.use(requestContextMiddleware); // first: request id + context for audit logs
   app.use(helmet());
   app.enableCors({ origin: [env.WEB_URL], credentials: true });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' }); // → /v1/...

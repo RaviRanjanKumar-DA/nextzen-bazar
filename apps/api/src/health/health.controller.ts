@@ -1,11 +1,14 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { Public, RateLimit } from '../access/decorators';
 import { HealthService } from './health.service';
 
 const startedAt = Date.now();
 
 @ApiTags('health')
+@Public()
+@RateLimit(false)
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}
