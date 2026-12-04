@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { createTranslator } from '@nextzen/i18n';
-import { LEGAL_NAME, SUPPORT_PHONE } from '@nextzen/shared';
+import { SUPPORT_PHONE } from '@nextzen/shared';
 import { googleFontsUrl } from '@nextzen/ui-tokens';
 import { I18nProvider } from '@/components/i18n-provider';
 import { SessionProvider } from '@/components/session-provider';
@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   {t('support.callUs', { phone: SUPPORT_PHONE })}
                 </a>
                 <span>
-                  {t('support.rights', { year: new Date().getFullYear(), owner: LEGAL_NAME })}
+                  {t('support.rights', { year: new Date().getFullYear(), owner: t('app.name') })}
                 </span>
               </div>
             </footer>
