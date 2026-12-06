@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "NextZen Bazar",
+    "slug": "nextzen-bazar",
+    "scheme": "nextzen",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.nextzenbazar.app", "supportsTablet": false },
+    "android": { "package": "com.nextzenbazar.app", "edgeToEdgeEnabled": true },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-localization"]
+  }
+}

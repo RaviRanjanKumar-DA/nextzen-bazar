@@ -1,0 +1,186 @@
+import { ApiError, normalizeIndianMobile } from '@nextzen/shared';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useI18n } from '@/i18n';
+import { formatPhone } from '@/lib/format';
+import { useSession } from '@/session';
+import { useTheme } from '@/theme';
+import { Button, Card, Field, Screen, Txt } from '@/ui';
+
+// Mock providers in development: show the test code and the test Google button.
+const MOCK = process.env.EXPO_PUBLIC_AUTH_MOCK !== 'false';
+
+export default function Login() {
+  const { t } = useI18n();
+  const { c } = useTheme();
+  const { api, loginWithOtp, loginWithGoogle } = useSession();
+  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const [phone, setPhone] = useState('');
+  const [e164, setE164] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (step !== 'code') return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [step]);
+  const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  const message = (e: unknown, fallback: string) => {
+    if (e instanceof ApiError) {
+      if (e.isNetwork) return t('errors.network');
+      if (e.status === 429) return t('errors.tooMany');
+      if (e.status >= 500) return t('errors.generic');
+    }
+    return fallback;
+  };
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  const sendCode = () => {
+    const n = normalizeIndianMobile(phone);
+    if (!n) return setError(t('errors.invalidPhone'));
+    void run(async () => {
+      try {
+        const r = await api.auth.requestOtp(n);
+        setE164(n);
+        setCode('');
+        setStep('code');
+        setNow(Date.now());
+        setResendAt(Date.now() + r.resendInSec * 1000);
+      } catch (e) {
+        setError(message(e, t('errors.invalidPhone')));
+      }
+    });
+  };
+
+  const verify = () => {
+    if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
+    void run(async () => {
+      try {
+        await loginWithOtp(e164, code);
+        done();
+      } catch (e) {
+        setError(message(e, t('auth.invalidCode')));
+      }
+    });
+  };
+
+  const google = () =>
+    void run(async () => {
+      try {
+        // Real Google sign-in (expo-auth-session) comes with GOOGLE_CLIENT_ID.
+        await loginWithGoogle('mock:test.user@example.com:Test User');
+        done();
+      } catch (e) {
+        setError(message(e, t('errors.generic')));
+      }
+    });
+
+  return (
+    <Screen>
+      <Card style={{ gap: 16 }}>
+        <Txt size="xl" weight="700">
+          {t('auth.loginTitle')}
+        </Txt>
+
+        {step === 'phone' ? (
+          <>
+            <Field
+              label={t('auth.phoneLabel')}
+              placeholder={t('auth.phonePlaceholder')}
+              keyboardType="number-pad"
+              textContentType="telephoneNumber"
+              autoComplete="tel"
+              maxLength={14}
+              value={phone}
+              onChangeText={setPhone}
+              onSubmitEditing={sendCode}
+              invalid={Boolean(error)}
+              autoFocus
+            />
+            <Button title={t('auth.sendCode')} onPress={sendCode} busy={busy} />
+          </>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Txt muted>{t('auth.codeSentTo', { phone: formatPhone(e164) })}</Txt>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setStep('phone');
+                  setError(null);
+                }}
+              >
+                <Text style={{ color: c.primary, fontWeight: '600' }}>
+                  {t('auth.changeNumber')}
+                </Text>
+              </Pressable>
+            </View>
+            <Field
+              label={t('auth.codeLabel')}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={6}
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
+              onSubmitEditing={verify}
+              invalid={Boolean(error)}
+              style={{ textAlign: 'center', letterSpacing: 8, fontSize: 24 }}
+              autoFocus
+            />
+            {MOCK && (
+              <Txt size="sm" muted>
+                {t('auth.testModeHint', { code: '123456' })}
+              </Txt>
+            )}
+            <Button title={t('auth.verify')} onPress={verify} busy={busy} />
+            <Button
+              title={wait > 0 ? t('auth.resendIn', { seconds: wait }) : t('auth.resend')}
+              variant="link"
+              disabled={wait > 0 || busy}
+              onPress={sendCode}
+            />
+          </>
+        )}
+
+        {error && (
+          <Text accessibilityRole="alert" style={{ color: c.danger, fontWeight: '600' }}>
+            {error}
+          </Text>
+        )}
+
+        {MOCK && step === 'phone' && (
+          <>
+            <Txt muted size="sm">
+              {t('auth.or')}
+            </Txt>
+            <Button
+              title={t('auth.continueWithGoogle')}
+              variant="outline"
+              onPress={google}
+              disabled={busy}
+            />
+          </>
+        )}
+        <Txt size="xs" muted>
+          {t('auth.terms')}
+        </Txt>
+      </Card>
+    </Screen>
+  );
+}

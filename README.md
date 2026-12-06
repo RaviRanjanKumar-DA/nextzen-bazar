@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 7 of 50 — website shell `apps/web` (Next.js 16 + Tailwind v4 + shadcn-style UI) on http://localhost:3050: Hindi/English toggle (Hindi default), phone OTP login (mock code 123456), Google test login, account page, logout. Refresh token stays in an httpOnly cookie (`/api/session/*`). Shared packages: `@nextzen/i18n`, `@nextzen/ui-tokens`, `@nextzen/shared` (typed API client). Run everything: `pnpm dev` (API 4050 + web 3050). DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 8 of 50 — mobile app `apps/mobile` (Expo SDK 58 + expo-router): Home and Account tabs, phone OTP login (mock code 123456), Google test login, Hindi/English toggle, light/dark from the phone, login kept in encrypted SecureStore. Run: `pnpm --filter @nextzen/mobile start` (Expo Go on the same Wi-Fi; the app finds the API on your computer at port 4050), `... web` for a browser preview, `... bundle:check` to verify the Android bundle. Website: `apps/web` on http://localhost:3050. Run API + web: `pnpm dev`. DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 

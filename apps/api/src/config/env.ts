@@ -32,6 +32,8 @@ const EnvSchema = z
     WEB_URL: z.string().url().default('http://localhost:3050'),
     /** Express 'trust proxy': which hops may set X-Forwarded-For (web server, load balancer). */
     TRUST_PROXY: z.string().default('loopback'),
+    /** Extra browser origins allowed by CORS, comma-separated (e.g. the Expo web preview). Native apps need none. */
+    CORS_EXTRA_ORIGINS: z.string().default(''),
     DATABASE_URL: z.string().startsWith('postgresql://'),
     REDIS_URL: z.string().startsWith('redis://'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

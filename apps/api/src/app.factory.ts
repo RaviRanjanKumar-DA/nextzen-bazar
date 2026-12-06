@@ -19,7 +19,10 @@ export async function createApp(): Promise<INestApplication> {
   app.useLogger(app.get(Logger));
   app.use(requestContextMiddleware); // first: request id + context for audit logs
   app.use(helmet());
-  app.enableCors({ origin: [env.WEB_URL], credentials: true });
+  const extra = env.CORS_EXTRA_ORIGINS.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: [env.WEB_URL, ...extra], credentials: true });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' }); // → /v1/...
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
