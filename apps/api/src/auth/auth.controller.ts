@@ -17,12 +17,16 @@ import {
   logoutAllSchema,
   otpRequestSchema,
   otpVerifySchema,
+  passwordChangeSchema,
+  passwordLoginSchema,
   profileUpdateSchema,
   refreshSchema,
   twoFactorCodeSchema,
   twoFactorVerifySchema,
   type OtpRequest,
   type OtpVerify,
+  type PasswordChange,
+  type PasswordLogin,
   type ProfileUpdate,
 } from '@nextzen/shared';
 import type { Request } from 'express';
@@ -68,6 +72,29 @@ export class AuthController {
   @ApiBody({ schema: { example: { phone: '9876543210', code: '123456' } } })
   verifyOtp(@Body(new ZodPipe(otpVerifySchema)) body: OtpVerify, @Req() req: Request) {
     return this.auth.loginWithOtp(body.phone, body.code, client(req));
+  }
+
+  @Post('password')
+  @HttpCode(200)
+  @Public()
+  @RateLimit({ limit: 10, windowSec: 60 })
+  @ApiOperation({ summary: 'Staff login with mobile number + password' })
+  @ApiBody({ schema: { example: { phone: '9876543210', password: '••••••••' } } })
+  loginWithPassword(@Body(new ZodPipe(passwordLoginSchema)) b: PasswordLogin, @Req() req: Request) {
+    return this.auth.loginWithPassword(b.phone, b.password, client(req));
+  }
+
+  @Post('password/change')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @RateLimit({ limit: 10, windowSec: 60 })
+  @ApiOperation({ summary: 'Set or change your password (staff); logs out other devices' })
+  async changePassword(
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodPipe(passwordChangeSchema)) b: PasswordChange,
+  ) {
+    const ended = await this.auth.changePassword(user.id, user.sessionId, b);
+    return { ok: true, endedOtherDevices: ended };
   }
 
   @Post('google')

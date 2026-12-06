@@ -1,6 +1,6 @@
 'use client';
 
-import type { Me } from '@nextzen/shared';
+import { isStaff, type Me } from '@nextzen/shared';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n-provider';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatPhone } from '@/lib/auth-utils';
 import { DevicesCard } from './devices-card';
+import { PasswordCard } from './password-card';
 import { ProfileForm } from './profile-form';
 import { TwoFactorCard } from './two-factor-card';
 
@@ -81,6 +82,7 @@ export function AccountView() {
 
       {me && (
         <>
+          {isStaff(me.roles) && <PasswordCard me={me} onChange={() => void load()} />}
           <TwoFactorCard me={me} onChange={() => void load()} />
           <DevicesCard />
         </>

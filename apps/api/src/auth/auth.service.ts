@@ -3,17 +3,25 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   deviceName,
+  isStaff,
   type AuthResult,
   type AuthUser,
   type LoginResult,
+  type PasswordChange,
   type ProfileUpdate,
 } from '@nextzen/shared';
+import type Redis from 'ioredis';
+import { REDIS } from '../redis/redis.module';
+import { hashPassword, verifyPassword } from './password';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoogleVerifier } from './google.verifier';
@@ -33,7 +41,71 @@ export class AuthService {
     private readonly google: GoogleVerifier,
     private readonly twoFactor: TwoFactorService,
     private readonly audit: AuditService,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
+
+  /**
+   * Staff login with mobile + password. Same message for every failure (no hint whether
+   * the number exists); 5 wrong tries lock the number for 15 minutes.
+   */
+  async loginWithPassword(
+    phone: string,
+    password: string,
+    client: ClientInfo,
+  ): Promise<LoginResult> {
+    const lockKey = `pwd:fail:${phone}`;
+    const fails = Number(await this.redis.get(lockKey)) || 0;
+    if (fails >= 5)
+      throw new HttpException(
+        'Too many wrong passwords. Try again in 15 minutes or log in with an OTP.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const user = await this.prisma.user.findUnique({ where: { phone }, include: userInclude });
+    if (!(await verifyPassword(password, user?.passwordHash ?? null)) || !user) {
+      await this.redis.multi().incr(lockKey).expire(lockKey, 900).exec();
+      if (user)
+        await this.audit.record({
+          action: 'auth.login.password_failed',
+          entityType: 'user',
+          entityId: user.id,
+          actorId: user.id,
+        });
+      throw new UnauthorizedException('Wrong mobile number or password');
+    }
+    await this.redis.del(lockKey);
+    return this.finishLogin(user, false, 'auth.login.password', client);
+  }
+
+  /** Staff set or change their password; other devices are logged out. */
+  async changePassword(
+    userId: string,
+    sessionId: string | undefined,
+    b: PasswordChange,
+  ): Promise<number> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: userInclude,
+    });
+    if (!isStaff(user.roles.map((r) => r.role.key)))
+      throw new ForbiddenException('Password login is for staff accounts');
+    if (user.passwordHash && !(await verifyPassword(b.currentPassword ?? '', user.passwordHash)))
+      throw new BadRequestException('Current password is wrong');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: await hashPassword(b.newPassword), passwordSetAt: new Date() },
+      });
+      await this.audit.record(
+        {
+          action: user.passwordHash ? 'auth.password.change' : 'auth.password.set',
+          entityType: 'user',
+          entityId: userId,
+        },
+        tx,
+      );
+    });
+    return this.tokens.revokeAll(userId, sessionId);
+  }
 
   async loginWithOtp(phone: string, code: string, client: ClientInfo): Promise<LoginResult> {
     await this.otp.verify(phone, code);
@@ -256,6 +328,7 @@ export class AuthService {
       locale: u.locale,
       roles: u.roles.map((r) => r.role.key).sort(),
       twoFactorEnabled: Boolean(u.totpEnabledAt),
+      hasPassword: Boolean(u.passwordHash),
     };
   }
 }

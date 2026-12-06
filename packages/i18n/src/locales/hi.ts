@@ -76,7 +76,11 @@ export const hi: Messages = {
     twoFactorTitle: '2-स्टेप सत्यापन',
     twoFactorHint: 'ऑथेंटिकेटर ऐप खोलें और 6 अंकों का कोड डालें। फ़ोन खो गया? रिकवरी कोड डालें।',
     twoFactorCode: 'ऐप का कोड या रिकवरी कोड',
-  },
+
+    usePassword: 'स्टाफ़? पासवर्ड से लॉगिन करें',
+    useOtp: 'कोड से लॉगिन करें',
+    password: 'पासवर्ड',
+    wrongPassword: 'मोबाइल नंबर या पासवर्ड गलत है',  },
   account: {
     title: 'मेरा खाता',
     name: 'नाम',
@@ -225,7 +229,15 @@ export const hi: Messages = {
     logOutOthers: 'बाकी सभी डिवाइस से लॉग आउट करें',
     loggedOutOthers: '{{count}} अन्य डिवाइस से लॉग आउट किया',
     noOthers: 'कोई अन्य डिवाइस नहीं।',
-  },
+
+    password: 'पासवर्ड',
+    passwordSet: 'सेट है। आप मोबाइल नंबर और पासवर्ड से लॉगिन कर सकते हैं।',
+    passwordNone: 'सेट नहीं। स्टाफ़ बिना OTP लॉगिन के लिए पासवर्ड जोड़ सकते हैं।',
+    changePassword: 'पासवर्ड बदलें',
+    setPassword: 'पासवर्ड सेट करें',
+    currentPassword: 'मौजूदा पासवर्ड',
+    newPassword: 'नया पासवर्ड (कम से कम 8 अक्षर)',
+    passwordChanged: 'पासवर्ड सेव हुआ। बाकी डिवाइस से लॉग आउट कर दिया।',  },
   pages: {
     about: 'हमारे बारे में',
     privacy: 'गोपनीयता नीति',

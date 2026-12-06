@@ -250,3 +250,86 @@ test('staff: add by phone before first login; rules apply; 2-step reset', async 
     400,
   );
 });
+
+test('password: owner logs in with the seeded password; lockout; staff can change it', async () => {
+  const { TEST_ADMIN_PASSWORD } = await import('../test/test-env');
+  await redis.del(...(await redis.keys('rl:*')), 'pwd:fail:+919999900001');
+  const ok = await api.post('/auth/password', {
+    phone: '99999 00001',
+    password: TEST_ADMIN_PASSWORD,
+  });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.ok((ok.body.user as { roles: string[] }).roles.includes('super_admin'));
+  assert.equal((ok.body.user as { hasPassword: boolean }).hasPassword, true);
+  const row = await prisma.user.findUniqueOrThrow({ where: { phone: '+919999900001' } });
+  assert.ok(
+    row.passwordHash?.startsWith('scrypt$') && !row.passwordHash.includes(TEST_ADMIN_PASSWORD),
+  );
+
+  // Unknown number and wrong password give the same answer.
+  const unknown = await api.post('/auth/password', { phone: '9876599999', password: 'whatever1' });
+  assert.equal(unknown.status, 401);
+  for (let i = 0; i < 5; i++)
+    await api.post('/auth/password', { phone: '9999900001', password: 'wrong-pass' });
+  await redis.del(...(await redis.keys('rl:*')));
+  const locked = await api.post('/auth/password', {
+    phone: '9999900001',
+    password: TEST_ADMIN_PASSWORD,
+  });
+  assert.equal(locked.status, 429, 'locked after 5 wrong tries');
+  await redis.del('pwd:fail:+919999900001');
+
+  // Customers cannot set a password.
+  const cust = await api.login('9876533040');
+  assert.equal(
+    (await api.post('/auth/password/change', { newPassword: 'Good-Pass-77' }, cust.accessToken))
+      .status,
+    403,
+  );
+  // Owner changes it: needs the current one; weak ones refused; other devices logged out.
+  const token = ok.body.accessToken as string;
+  const other = await api.login('9999900001');
+  assert.equal(
+    (
+      await api.post(
+        '/auth/password/change',
+        { currentPassword: 'nope', newPassword: 'Good-Pass-77' },
+        token,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await api.post(
+        '/auth/password/change',
+        { currentPassword: TEST_ADMIN_PASSWORD, newPassword: '12345678' },
+        token,
+      )
+    ).status,
+    400,
+  );
+  const ch = await api.post(
+    '/auth/password/change',
+    { currentPassword: TEST_ADMIN_PASSWORD, newPassword: 'Good-Pass-77' },
+    token,
+  );
+  assert.equal(ch.status, 200, JSON.stringify(ch.body));
+  assert.ok((ch.body.endedOtherDevices as number) >= 1);
+  assert.equal((await api.get('/auth/me', other.accessToken)).status, 401);
+  assert.equal((await api.get('/auth/me', token)).status, 200);
+  await redis.del(...(await redis.keys('rl:*')));
+  assert.equal(
+    (await api.post('/auth/password', { phone: '9999900001', password: 'Good-Pass-77' })).status,
+    200,
+  );
+
+  // Re-seeding never resets a changed password.
+  const { seed } = await import('../db/seed');
+  await seed(prisma, '+919999900001', TEST_ADMIN_PASSWORD);
+  await redis.del(...(await redis.keys('rl:*')));
+  assert.equal(
+    (await api.post('/auth/password', { phone: '9999900001', password: 'Good-Pass-77' })).status,
+    200,
+  );
+});

@@ -14,9 +14,11 @@ const MOCK = process.env.NEXT_PUBLIC_AUTH_MOCK === 'true';
 
 export function LoginForm({ next }: { next: string }) {
   const { t } = useI18n();
-  const { api, status, loginWithOtp, loginWithGoogle, verifyTwoFactor } = useSession();
+  const { api, status, loginWithOtp, loginWithGoogle, loginWithPassword, verifyTwoFactor } =
+    useSession();
   const router = useRouter();
-  const [step, setStep] = useState<'phone' | 'code' | 'twofa'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'twofa' | 'password'>('phone');
+  const [password, setPassword] = useState('');
   const [challenge, setChallenge] = useState('');
   const [tfCode, setTfCode] = useState('');
   const [phone, setPhone] = useState('');
@@ -89,6 +91,27 @@ export function LoginForm({ next }: { next: string }) {
     });
   };
 
+  const passwordLogin = (e: FormEvent) => {
+    e.preventDefault();
+    const n = normalizeIndianMobile(phone);
+    if (!n) return setError(t('errors.invalidPhone'));
+    if (!password) return setError(t('auth.wrongPassword'));
+    return run(async () => {
+      try {
+        const r = await loginWithPassword(n, password);
+        setPassword('');
+        if ('twoFactorRequired' in r) return askSecondStep(r.challengeToken);
+        router.replace(next);
+      } catch (err) {
+        setError(
+          err instanceof ApiError && err.status === 429
+            ? err.message
+            : message(err, t('auth.wrongPassword')),
+        );
+      }
+    });
+  };
+
   function askSecondStep(token: string) {
     setChallenge(token);
     setTfCode('');
@@ -129,7 +152,48 @@ export function LoginForm({ next }: { next: string }) {
     <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
       <h1 className="text-2xl font-bold">{t('auth.loginTitle')}</h1>
 
-      {step === 'twofa' ? (
+      {step === 'password' ? (
+        <form onSubmit={passwordLogin} className="mt-6 flex flex-col gap-4" noValidate>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold">{t('auth.phoneLabel')}</span>
+            <Input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="username"
+              maxLength={14}
+              placeholder={t('auth.phonePlaceholder')}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold">{t('auth.password')}</span>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(error)}
+            />
+          </label>
+          <Button type="submit" block disabled={busy}>
+            {busy ? t('common.loading') : t('auth.login')}
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            className="self-center"
+            onClick={() => {
+              setStep('phone');
+              setError(null);
+            }}
+          >
+            {t('auth.useOtp')}
+          </Button>
+        </form>
+      ) : step === 'twofa' ? (
         <form onSubmit={verifySecond} className="mt-6 flex flex-col gap-4" noValidate>
           <h2 className="text-lg font-bold">{t('auth.twoFactorTitle')}</h2>
           <p className="text-text-muted">{t('auth.twoFactorHint')}</p>
@@ -172,6 +236,17 @@ export function LoginForm({ next }: { next: string }) {
           </label>
           <Button type="submit" block disabled={busy}>
             {busy ? t('common.loading') : t('auth.sendCode')}
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            className="self-center"
+            onClick={() => {
+              setStep('password');
+              setError(null);
+            }}
+          >
+            {t('auth.usePassword')}
           </Button>
         </form>
       ) : (

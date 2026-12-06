@@ -4,6 +4,7 @@ import {
   type AuthTokens,
   type AuthUser,
   type LoginResult,
+  type PasswordChange,
   type ProfileUpdate,
   type SessionInfo,
   type TwoFactorSetup,
@@ -214,6 +215,12 @@ export function createApiClient(opts: ApiClientOptions) {
         storeLogin(
           request<LoginResult>('POST', '/auth/google', { body: { idToken }, auth: false }),
         ),
+      loginWithPassword: (phone: string, password: string) =>
+        storeLogin(
+          request<LoginResult>('POST', '/auth/password', { body: { phone, password }, auth: false }),
+        ),
+      changePassword: (body: PasswordChange) =>
+        request<{ ok: true; endedOtherDevices: number }>('POST', '/auth/password/change', { body }),
       verifyTwoFactor: (challengeToken: string, code: string) =>
         storeLogin(
           request<AuthResult>('POST', '/auth/2fa/verify', {

@@ -136,6 +136,9 @@ model User {
   totpSecretEnc   String?    @map("totp_secret_enc") @db.VarChar(255)
   totpEnabledAt   DateTime?  @map("totp_enabled_at")
   totpRecovery    String[]   @default([]) @map("totp_recovery")
+  /// Optional password login (staff). scrypt hash, never the password itself.
+  passwordHash    String?    @map("password_hash") @db.VarChar(255)
+  passwordSetAt   DateTime?  @map("password_set_at")
 
   identities      UserIdentity[]
   refreshTokens   RefreshToken[]

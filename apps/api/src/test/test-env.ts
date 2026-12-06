@@ -21,6 +21,7 @@ process.env.SMS_PROVIDER = 'mock';
 process.env.GOOGLE_CLIENT_ID = '';
 
 export const TEST_ADMIN_PHONE = '+919999900001';
+export const TEST_ADMIN_PASSWORD = 'Test-Owner-Pass-1';
 
 /** Wipes the test DB, applies all migrations, seeds it, and empties test Redis. */
 export async function resetTestDb(): Promise<void> {
@@ -38,7 +39,7 @@ export async function resetTestDb(): Promise<void> {
         stdio: 'pipe',
       },
     );
-    await seed(prisma, TEST_ADMIN_PHONE);
+    await seed(prisma, TEST_ADMIN_PHONE, TEST_ADMIN_PASSWORD);
   } finally {
     await prisma.$disconnect();
   }

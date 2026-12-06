@@ -9,7 +9,7 @@ import {
 
 /**
  * Session endpoints for the website (backend-for-frontend):
- *   POST /api/session/otp-verify | google | 2fa-verify | refresh | logout
+ *   POST /api/session/otp-verify | google | password | 2fa-verify | refresh | logout
  * They call the API server-side and keep the refresh token in an httpOnly cookie,
  * so page JavaScript only ever holds the short-lived access token (in memory).
  */
@@ -18,6 +18,7 @@ const LOGIN_PATHS: Record<string, string> = {
   'otp-verify': '/auth/otp/verify',
   google: '/auth/google',
   '2fa-verify': '/auth/2fa/verify',
+  password: '/auth/password',
 };
 
 function forwardHeaders(req: NextRequest): HeadersInit {

@@ -31,6 +31,7 @@ type Session = {
   /** Returns a challenge instead of logging in when the account has 2-step on. */
   loginWithOtp: (phone: string, code: string) => Promise<LoginStep>;
   loginWithGoogle: (idToken: string) => Promise<LoginStep>;
+  loginWithPassword: (phone: string, password: string) => Promise<LoginStep>;
   verifyTwoFactor: (challengeToken: string, code: string) => Promise<LoginStep>;
   /** Re-reads the user after a profile change. */
   reloadUser: () => Promise<void>;
@@ -158,6 +159,8 @@ export function SessionProvider({
         acceptStep(await sessionCall<LoginStep>('otp-verify', { phone, code })),
       loginWithGoogle: async (idToken) =>
         acceptStep(await sessionCall<LoginStep>('google', { idToken })),
+      loginWithPassword: async (phone, password) =>
+        acceptStep(await sessionCall<LoginStep>('password', { phone, password })),
       verifyTwoFactor: async (challengeToken, code) =>
         acceptStep(await sessionCall<LoginStep>('2fa-verify', { challengeToken, code })),
       reloadUser: async () => {

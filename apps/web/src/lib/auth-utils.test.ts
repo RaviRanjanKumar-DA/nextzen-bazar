@@ -37,6 +37,7 @@ test('browser session never contains the refresh token', () => {
       locale: 'hi',
       roles: [],
       twoFactorEnabled: false,
+      hasPassword: false,
     },
     isNewUser: true,
   });

@@ -75,7 +75,11 @@ export const en = {
     twoFactorHint:
       'Open your authenticator app and enter the 6-digit code. Lost your phone? Use a recovery code.',
     twoFactorCode: 'Code from app or recovery code',
-  },
+
+    usePassword: 'Staff? Log in with password',
+    useOtp: 'Log in with a code instead',
+    password: 'Password',
+    wrongPassword: 'Wrong mobile number or password',  },
   account: {
     title: 'My account',
     name: 'Name',
@@ -228,7 +232,15 @@ export const en = {
     logOutOthers: 'Log out all other devices',
     loggedOutOthers: 'Logged out of {{count}} other devices',
     noOthers: 'No other devices.',
-  },
+
+    password: 'Password',
+    passwordSet: 'Set. You can log in with your mobile number and password.',
+    passwordNone: 'Not set. Staff can add a password to log in without an OTP.',
+    changePassword: 'Change password',
+    setPassword: 'Set password',
+    currentPassword: 'Current password',
+    newPassword: 'New password (at least 8 characters)',
+    passwordChanged: 'Password saved. Other devices were logged out.',  },
   pages: {
     about: 'About us',
     privacy: 'Privacy policy',

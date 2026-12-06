@@ -67,6 +67,7 @@ export interface AuthUser {
   locale: 'hi' | 'en';
   roles: string[];
   twoFactorEnabled: boolean;
+  hasPassword: boolean;
 }
 
 export interface AuthResult extends AuthTokens {
@@ -158,3 +159,22 @@ export function deviceName(ua?: string | null): string {
   if (app && os) return `${app} on ${os}`;
   return app ?? os ?? 'an unknown device';
 }
+
+/** Staff login with mobile number + password (customers use the OTP code). */
+export const passwordLoginSchema = z.object({
+  phone: phoneSchema,
+  password: z.string().min(1, 'Enter your password').max(128),
+});
+export type PasswordLogin = z.infer<typeof passwordLoginSchema>;
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  newPassword: z
+    .string()
+    .min(8, 'Use at least 8 characters')
+    .max(128)
+    .refine((v) => !/^(.)\1+$/.test(v) && !/^(0123456789|12345678|87654321)/.test(v), {
+      message: 'This password is too easy to guess',
+    }),
+});
+export type PasswordChange = z.infer<typeof passwordChangeSchema>;

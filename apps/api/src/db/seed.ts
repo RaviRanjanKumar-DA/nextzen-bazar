@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { hashPassword } from '../auth/password';
 import { loadEnv } from '../config/env';
 import {
   BIHAR_CITIES,
@@ -11,7 +12,11 @@ import {
 } from './seed-data';
 
 /** Idempotent seed: roles, permissions, Bihar cities, feature flags, templates, settings, first admin. */
-export async function seed(prisma: PrismaClient, adminPhone: string): Promise<void> {
+export async function seed(
+  prisma: PrismaClient,
+  adminPhone: string,
+  adminPassword?: string,
+): Promise<void> {
   // Permissions (remember which ones are new in this run)
   const existing = new Set(
     (await prisma.permission.findMany({ select: { key: true } })).map((p) => p.key),
@@ -111,6 +116,12 @@ export async function seed(prisma: PrismaClient, adminPhone: string): Promise<vo
       create: { userId: admin.id, roleId: role.id },
     });
   }
+  // Default password only if none is set yet — a password changed in the app is never reset.
+  if (adminPassword && !admin.passwordHash)
+    await prisma.user.update({
+      where: { id: admin.id },
+      data: { passwordHash: await hashPassword(adminPassword), passwordSetAt: new Date() },
+    });
 }
 
 /** CLI: `pnpm --filter @nextzen/api db:seed` */
@@ -118,7 +129,7 @@ if (require.main === module) {
   const env = loadEnv();
   const prisma = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   const adminPhone = process.env.SEED_ADMIN_PHONE ?? '+918851015209';
-  seed(prisma, adminPhone)
+  seed(prisma, adminPhone, process.env.SEED_ADMIN_PASSWORD)
     .then(async () => {
       const counts = {
         roles: await prisma.role.count(),
