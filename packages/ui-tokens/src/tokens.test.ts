@@ -50,7 +50,7 @@ test('light and dark define the same colour roles, all valid hex', () => {
 
 test('generated CSS has light, OS-dark and forced-dark blocks; Tailwind maps every colour', () => {
   const css = buildCss();
-  assert.match(css, /--nz-primary: #A3123F;/);
+  assert.match(css, /--nz-primary: #5E2864;/);
   assert.match(css, /prefers-color-scheme: dark/);
   assert.match(css, /:root\[data-theme='dark'\]/);
   assert.match(css, /--nz-space-4: 1rem;/);

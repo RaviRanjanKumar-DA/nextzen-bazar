@@ -28,7 +28,7 @@ test('extensions installed by migration', async () => {
   );
 });
 
-test('six system roles; admin has every permission; customer cannot approve KYC', async () => {
+test('nine system roles; admin has every permission; customer cannot approve KYC', async () => {
   const roles = await prisma.role.findMany({
     include: { permissions: { include: { permission: true } } },
   });
@@ -36,7 +36,10 @@ test('six system roles; admin has every permission; customer cannot approve KYC'
     'admin',
     'agent',
     'customer',
+    'executive',
+    'manager',
     'service_provider',
+    'super_admin',
     'support',
     'vendor',
   ]);
@@ -47,12 +50,25 @@ test('six system roles; admin has every permission; customer cannot approve KYC'
   assert.ok(!customer.permissions.some((p) => p.permission.key === 'kyc.approve'));
 });
 
-test('seeded admin has admin + customer roles and an empty wallet', async () => {
+test('re-running the seed never resets permissions an admin changed', async () => {
+  const mgr = await prisma.role.findUniqueOrThrow({ where: { key: 'manager' } });
+  const audit = await prisma.permission.findUniqueOrThrow({ where: { key: 'audit.read' } });
+  await prisma.rolePermission.delete({
+    where: { roleId_permissionId: { roleId: mgr.id, permissionId: audit.id } },
+  });
+  await seed(prisma, ADMIN);
+  const still = await prisma.rolePermission.findUnique({
+    where: { roleId_permissionId: { roleId: mgr.id, permissionId: audit.id } },
+  });
+  assert.equal(still, null);
+});
+
+test('seeded owner has super_admin + admin + customer roles and an empty wallet', async () => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { phone: ADMIN },
     include: { roles: { include: { role: true } }, wallet: true, identities: true },
   });
-  assert.deepEqual(user.roles.map((r) => r.role.key).sort(), ['admin', 'customer']);
+  assert.deepEqual(user.roles.map((r) => r.role.key).sort(), ['admin', 'customer', 'super_admin']);
   assert.equal(user.wallet?.balancePaise, 0);
   assert.equal(user.identities[0]?.provider, 'phone');
 });

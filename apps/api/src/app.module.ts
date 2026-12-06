@@ -9,6 +9,7 @@ import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './auth/auth.module';
 import { AccessModule } from './access/access.module';
 import { AdminModule } from './admin/admin.module';
+import { SettingsModule } from './settings/settings.module';
 
 const env = loadEnv();
 
@@ -41,6 +42,7 @@ const env = loadEnv();
     HealthModule,
     AuthModule,
     AdminModule,
+    SettingsModule,
   ],
 })
 export class AppModule {}

@@ -48,7 +48,7 @@ test('login with OTP through the shared client, then /me', async () => {
   const login = await api.auth.verifyOtp('9999900001', '123456');
   assert.equal(store.getAccessToken(), login.accessToken);
   const me = await api.auth.me();
-  assert.deepEqual(me.roles, ['admin', 'customer']);
+  assert.deepEqual(me.roles, ['admin', 'customer', 'super_admin']);
   assert.ok(me.permissions.includes('users.manage'));
 });
 

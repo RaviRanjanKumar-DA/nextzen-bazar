@@ -24,6 +24,8 @@ type Status = 'loading' | 'in' | 'out';
 type Session = {
   status: Status;
   user: AuthUser | null;
+  /** Live permissions from /auth/me (used to show admin menus; the API enforces them). */
+  permissions: string[];
   api: ApiClient;
   loginWithOtp: (phone: string, code: string) => Promise<BrowserSession>;
   loginWithGoogle: (idToken: string) => Promise<BrowserSession>;
@@ -75,6 +77,7 @@ export function SessionProvider({
   localeRef.current = locale;
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<Status>(hasSession ? 'loading' : 'out');
+  const [permissions, setPermissions] = useState<string[]>([]);
 
   const tokens = useMemo(() => createMemoryTokenStore(), []);
   const accept = useCallback(
@@ -127,10 +130,19 @@ export function SessionProvider({
     });
   }, [hasSession, refresh, tokens]);
 
+  useEffect(() => {
+    if (status !== 'in') return setPermissions([]);
+    api.auth
+      .me()
+      .then((me) => setPermissions(me.permissions))
+      .catch(() => setPermissions([]));
+  }, [status, user, api]);
+
   const value = useMemo<Session>(
     () => ({
       status,
       user,
+      permissions,
       api,
       loginWithOtp: async (phone, code) => accept(await sessionCall('otp-verify', { phone, code })),
       loginWithGoogle: async (idToken) => accept(await sessionCall('google', { idToken })),
@@ -141,7 +153,7 @@ export function SessionProvider({
         setStatus('out');
       },
     }),
-    [status, user, api, accept, tokens],
+    [status, user, permissions, api, accept, tokens],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

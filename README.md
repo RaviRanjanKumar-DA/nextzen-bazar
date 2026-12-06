@@ -6,7 +6,7 @@ travel, govt-document help and gardening — one account, one wallet, one AI ass
 
 - **Plan:** [docs/00-OVERVIEW.md](docs/00-OVERVIEW.md) (what / why / when / how, 50-step roadmap)
 - **Go-live approvals:** [docs/APPROVALS.md](docs/APPROVALS.md)
-- **Status:** Step 8 of 50 — mobile app `apps/mobile` (Expo SDK 58 + expo-router): Home and Account tabs, phone OTP login (mock code 123456), Google test login, Hindi/English toggle, light/dark from the phone, login kept in encrypted SecureStore. Run: `pnpm --filter @nextzen/mobile start` (Expo Go on the same Wi-Fi; the app finds the API on your computer at port 4050), `... web` for a browser preview, `... bundle:check` to verify the Android bundle. Website: `apps/web` on http://localhost:3050. Run API + web: `pnpm dev`. DB commands: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
+- **Status:** Step 8 of 50 + admin console. Brand: logo in `docs/brand/`, plum colours from the logo. Admin area on the website (`/admin`): Users (give/remove roles), Roles (Super Admin, Admin, Manager, Executive + your own custom roles with chosen permissions), Contact & social (phone, WhatsApp, email, Instagram, Facebook, YouTube, X, LinkedIn, Telegram, Pinterest, Threads, Google Maps, website + any other link), AI keys (Claude, OpenAI, Gemini, Grok, Groq, Mistral, DeepSeek, OpenRouter, Perplexity, any OpenAI-compatible — encrypted, last 4 only). Mobile app: `apps/mobile` (`pnpm --filter @nextzen/mobile start`). Website: http://localhost:3050. Run API + web: `pnpm dev`. DB: `pnpm --filter @nextzen/api db:migrate | db:deploy | db:seed | db:studio`. Pilot: Bihar (Shop + Home Services).
 
 ## Requirements
 

@@ -53,6 +53,8 @@ export function client(app: INestApplication, base: string) {
     post: (path: string, body: unknown, token?: string, headers?: Record<string, string>) =>
       call('POST', path, { body, token, headers }),
     del: (path: string, token?: string) => call('DELETE', path, { token }),
+    put: (path: string, body: unknown, token?: string) => call('PUT', path, { body, token }),
+    patch: (path: string, body: unknown, token?: string) => call('PATCH', path, { body, token }),
     login,
     clearLimits,
   };

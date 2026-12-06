@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import { createTranslator } from '@nextzen/i18n';
-import { SUPPORT_PHONE } from '@nextzen/shared';
 import { googleFontsUrl } from '@nextzen/ui-tokens';
 import { I18nProvider } from '@/components/i18n-provider';
 import { SessionProvider } from '@/components/session-provider';
+import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { getSiteInfo } from '@/lib/site';
 import { REFRESH_COOKIE } from '@/lib/auth-utils';
 import { getLocale } from '@/lib/locale';
 import './globals.css';
@@ -21,14 +22,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#16080E' },
+    { media: '(prefers-color-scheme: dark)', color: '#140A17' },
   ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const hasSession = (await cookies()).has(REFRESH_COOKIE);
-  const t = createTranslator(locale);
+  const site = await getSiteInfo();
   return (
     <html lang={locale}>
       <head>
@@ -41,16 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SessionProvider hasSession={hasSession}>
             <SiteHeader />
             <main className="flex-1">{children}</main>
-            <footer className="border-t border-border bg-surface-alt">
-              <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-text-muted sm:flex-row sm:justify-between">
-                <a href={`tel:+91${SUPPORT_PHONE}`} className="hover:text-text">
-                  {t('support.callUs', { phone: SUPPORT_PHONE })}
-                </a>
-                <span>
-                  {t('support.rights', { year: new Date().getFullYear(), owner: t('app.name') })}
-                </span>
-              </div>
-            </footer>
+            <SiteFooter locale={locale} site={site} />
           </SessionProvider>
         </I18nProvider>
       </body>

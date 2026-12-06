@@ -3,3 +3,4 @@ export * from './money.js';
 export * from './auth.js';
 export * from './datetime.js';
 export * from './api-client.js';
+export * from './admin.js';

@@ -1,10 +1,14 @@
 import { Module } from '@nestjs/common';
+import { AdminAiService } from './admin-ai.service';
+import { AdminRolesController } from './admin-roles.controller';
+import { AdminRolesService } from './admin-roles.service';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
 
-/** Admin APIs. The full admin panel arrives in Steps 43–44; this starts with users, roles and audit. */
+/** Admin APIs: users, roles & permissions, AI provider keys, audit log. */
 @Module({
-  controllers: [AdminUsersController],
-  providers: [AdminUsersService],
+  controllers: [AdminUsersController, AdminRolesController],
+  providers: [AdminUsersService, AdminRolesService, AdminAiService],
+  exports: [AdminAiService],
 })
 export class AdminModule {}

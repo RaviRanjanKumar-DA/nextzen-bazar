@@ -1,10 +1,21 @@
 /**
  * NextZen Bazar design tokens — one source for web (CSS variables / Tailwind) and mobile (React Native).
- * Brand (temporary until a logo exists): bandhani crimson + marigold, warm neutrals.
+ * Brand from the logo (docs/brand/logo-original.png): plum purple + slate blue, with marigold accent.
  * Every text/background pair is checked for WCAG AA contrast in tokens.test.ts.
  */
 
 export const palette = {
+  plum: {
+    50: '#F7F1F9',
+    100: '#EFE3F3',
+    200: '#E6C3F0',
+    300: '#D7A8E6',
+    500: '#7A3A84',
+    600: '#5E2864',
+    700: '#4A1F50',
+    900: '#2B0F30',
+  },
+  slate: { 500: '#647295', 700: '#4B5677' },
   crimson: {
     50: '#FDF1F4',
     100: '#FAD9E2',
@@ -58,12 +69,12 @@ export const colors: { light: ThemeColors; dark: ThemeColors } = {
   light: {
     bg: p.neutral[0],
     surface: p.neutral[0],
-    surfaceAlt: p.neutral[50],
+    surfaceAlt: p.plum[50],
     text: p.neutral[900],
     textMuted: p.neutral[600],
-    border: p.neutral[200],
-    primary: p.crimson[600],
-    primaryHover: p.crimson[700],
+    border: '#E4DAE8',
+    primary: p.plum[600],
+    primaryHover: p.plum[700],
     onPrimary: p.neutral[0],
     accent: p.marigold[500],
     onAccent: p.marigold[900],
@@ -74,15 +85,15 @@ export const colors: { light: ThemeColors; dark: ThemeColors } = {
     focus: p.blue[700],
   },
   dark: {
-    bg: p.neutral[950],
-    surface: '#22111A',
-    surfaceAlt: p.neutral[800],
-    text: '#F5ECEF',
-    textMuted: '#C7B3BA',
-    border: '#3A2530',
-    primary: p.crimson[400],
-    primaryHover: p.crimson[300],
-    onPrimary: p.crimson[900],
+    bg: '#140A17',
+    surface: '#1F1224',
+    surfaceAlt: '#2A1A30',
+    text: '#F4EEF6',
+    textMuted: '#C4B5CA',
+    border: '#3A2A40',
+    primary: p.plum[300],
+    primaryHover: p.plum[200],
+    onPrimary: p.plum[900],
     accent: p.marigold[500],
     onAccent: p.marigold[900],
     success: p.green[400],
@@ -145,9 +156,9 @@ export const touchTarget = 44;
 export const breakpoints = { sm: 640, md: 768, lg: 1024, xl: 1280 } as const;
 
 export const shadows = {
-  sm: '0 1px 2px rgba(29, 18, 22, 0.06)',
-  md: '0 4px 12px rgba(29, 18, 22, 0.08)',
-  lg: '0 12px 32px rgba(29, 18, 22, 0.12)',
+  sm: '0 1px 2px rgba(43, 15, 48, 0.06)',
+  md: '0 4px 12px rgba(43, 15, 48, 0.08)',
+  lg: '0 12px 32px rgba(43, 15, 48, 0.12)',
 } as const;
 
 export const motion = { fast: 120, normal: 200, slow: 320 } as const; // ms

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { SUPER_ADMIN } from '@nextzen/shared';
 import type Redis from 'ioredis';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
@@ -47,9 +48,12 @@ export class AccessService {
     if (!user) return null;
 
     const roles = user.roles.map((r) => r.role.key).sort();
-    const permissions = [
-      ...new Set(user.roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key))),
-    ].sort();
+    // Super Admin always holds every permission, including ones added later.
+    const permissions = roles.includes(SUPER_ADMIN)
+      ? (await this.prisma.permission.findMany({ select: { key: true } })).map((p) => p.key).sort()
+      : [
+          ...new Set(user.roles.flatMap((r) => r.role.permissions.map((p) => p.permission.key))),
+        ].sort();
     const access: UserAccess = { status: user.status, roles, permissions };
     await this.redis.set(key(userId), JSON.stringify(access), 'EX', TTL_SEC);
     return access;

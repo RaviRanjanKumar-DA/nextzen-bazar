@@ -158,7 +158,7 @@ test('blocked user cannot log in', async () => {
 
 test('seeded admin logs in with admin + customer roles', async () => {
   const res = await login(TEST_ADMIN_PHONE);
-  assert.deepEqual(res.user.roles, ['admin', 'customer']);
+  assert.deepEqual(res.user.roles, ['admin', 'customer', 'super_admin']);
 });
 
 test('Google login (mock token): creates user, then links by same email', async () => {

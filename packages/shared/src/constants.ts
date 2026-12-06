@@ -12,12 +12,15 @@ export const DISPLAY_TIMEZONE = 'Asia/Kolkata';
 
 /** User roles (RBAC). */
 export const ROLES = [
-  'customer',
+  'super_admin',
+  'admin',
+  'manager',
+  'executive',
+  'support',
+  'agent',
   'vendor',
   'service_provider',
-  'agent',
-  'support',
-  'admin',
+  'customer',
 ] as const;
 export type Role = (typeof ROLES)[number];
 

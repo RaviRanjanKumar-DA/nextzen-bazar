@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { SUPER_ADMIN } from '@nextzen/shared';
 import { Prisma } from '@prisma/client';
 import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
@@ -73,7 +79,20 @@ export class AdminUsersService {
   }
 
   async grantRole(actorId: string, userId: string, roleKey: string) {
+    if (roleKey === SUPER_ADMIN)
+      throw new ForbiddenException('Super Admin cannot be given through the app');
     const [user, role] = await Promise.all([this.get(userId), this.findRole(roleKey)]);
+    const { actor, isOwner } = await this.checkTarget(actorId, user);
+    if (roleKey === 'admin' && !isOwner)
+      throw new ForbiddenException('Only the Super Admin can make someone an Admin');
+    if (!isOwner) {
+      const rolePerms = await this.prisma.rolePermission.findMany({
+        where: { roleId: role.id },
+        select: { permission: { select: { key: true } } },
+      });
+      if (rolePerms.some((p) => !actor.permissions.includes(p.permission.key)))
+        throw new ForbiddenException('You cannot give a role that has permissions you do not have');
+    }
     if (user.roles.includes(roleKey)) return user;
     await this.prisma.$transaction(async (tx) => {
       await tx.userRole.create({ data: { userId, roleId: role.id, grantedBy: actorId } });
@@ -93,7 +112,10 @@ export class AdminUsersService {
   }
 
   async revokeRole(actorId: string, userId: string, roleKey: string) {
+    if (roleKey === SUPER_ADMIN)
+      throw new ForbiddenException('The Super Admin role cannot be removed');
     const [user, role] = await Promise.all([this.get(userId), this.findRole(roleKey)]);
+    await this.checkTarget(actorId, user);
     if (actorId === userId && roleKey === 'admin')
       throw new BadRequestException('You cannot remove your own admin role');
     if (!user.roles.includes(roleKey)) return user;
@@ -120,6 +142,7 @@ export class AdminUsersService {
   async block(actorId: string, userId: string, reason: string) {
     if (actorId === userId) throw new BadRequestException('You cannot block your own account');
     const user = await this.get(userId);
+    await this.checkTarget(actorId, user);
     if (user.status === 'blocked') return user;
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: userId }, data: { status: 'blocked' } });
@@ -187,6 +210,20 @@ export class AdminUsersService {
       }),
     ]);
     return { items, page: f.page, pageSize: f.pageSize, total };
+  }
+
+  /** The Super Admin can't be changed by anyone else; Admins only by the Super Admin. */
+  private async checkTarget(actorId: string, user: { id: string; roles: string[] }) {
+    const actor = await this.access.get(actorId);
+    if (!actor) throw new ForbiddenException();
+    const isOwner = actor.roles.includes(SUPER_ADMIN);
+    if (actorId !== user.id) {
+      if (user.roles.includes(SUPER_ADMIN))
+        throw new ForbiddenException('The Super Admin cannot be changed');
+      if (user.roles.includes('admin') && !isOwner)
+        throw new ForbiddenException('Only the Super Admin can change an Admin');
+    }
+    return { actor, isOwner };
   }
 
   private async findRole(key: string) {

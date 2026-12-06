@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
+/** The local-dev key from .env.example — refused in production. */
+const DEV_ENCRYPTION_KEY = 'bG9jYWxfZGV2X29ubHlfMzJfYnl0ZV9rZXlfMTIzNDU=';
+
 /** Load the monorepo-root .env once (real environment variables always win). */
 function loadRootEnv(): void {
   const file = resolve(__dirname, '../../../../.env');
@@ -51,6 +54,10 @@ const EnvSchema = z
       .default('123456'),
     SMS_PROVIDER: z.enum(['mock', 'msg91', 'twilio']).default('mock'),
     GOOGLE_CLIENT_ID: z.string().optional().default(''),
+    /** 32 random bytes, base64 — encrypts integration secrets (AI keys etc.). `openssl rand -base64 32` */
+    ENCRYPTION_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV !== 'production') return;
@@ -62,6 +69,13 @@ const EnvSchema = z
           message: 'set a real secret in production',
         });
       }
+    }
+    if (e.ENCRYPTION_KEY === DEV_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ENCRYPTION_KEY'],
+        message: 'set a real encryption key in production',
+      });
     }
     if (e.SMS_PROVIDER === 'mock') {
       ctx.addIssue({

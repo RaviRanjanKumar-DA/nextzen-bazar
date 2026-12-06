@@ -1,5 +1,6 @@
 import { MODULES, PILOT_MODULES, type ModuleKey } from '@nextzen/shared';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import logo from '../../assets/logo.png';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Card, Screen, Txt } from '@/ui';
@@ -21,6 +22,12 @@ export default function Home() {
   const city = t('home.cityPatna');
   return (
     <Screen>
+      <Image
+        source={logo}
+        accessibilityLabel={t('app.name')}
+        style={{ width: '100%', height: 150, borderRadius: radius.xl }}
+        resizeMode="cover"
+      />
       <View
         style={{
           backgroundColor: c.primary,

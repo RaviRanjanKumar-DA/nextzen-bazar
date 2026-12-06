@@ -12,7 +12,11 @@ import {
 
 /** Idempotent seed: roles, permissions, Bihar cities, feature flags, templates, settings, first admin. */
 export async function seed(prisma: PrismaClient, adminPhone: string): Promise<void> {
-  // Permissions
+  // Permissions (remember which ones are new in this run)
+  const existing = new Set(
+    (await prisma.permission.findMany({ select: { key: true } })).map((p) => p.key),
+  );
+  const newPerms = new Set(Object.keys(PERMISSIONS).filter((k) => !existing.has(k)));
   for (const [key, description] of Object.entries(PERMISSIONS)) {
     await prisma.permission.upsert({
       where: { key },
@@ -22,23 +26,24 @@ export async function seed(prisma: PrismaClient, adminPhone: string): Promise<vo
   }
   const perms = new Map((await prisma.permission.findMany()).map((p) => [p.key, p.id]));
 
-  // Roles + their permissions (role permissions are reset to the catalogue on every seed)
+  // Built-in roles. Admin edits are never reset: a role gets its default permissions when it is
+  // first created; later runs only add permissions that are new to the catalogue.
   for (const r of ROLES) {
-    const role = await prisma.role.upsert({
-      where: { key: r.key },
-      update: { name: r.name, description: r.description },
-      create: { key: r.key, name: r.name, description: r.description },
-    });
-    await prisma.$transaction([
-      prisma.rolePermission.deleteMany({ where: { roleId: role.id } }),
-      prisma.rolePermission.createMany({
-        data: r.permissions.map((k) => {
-          const permissionId = perms.get(k);
-          if (!permissionId) throw new Error(`Unknown permission ${k} in role ${r.key}`);
-          return { roleId: role.id, permissionId };
-        }),
+    const found = await prisma.role.findUnique({ where: { key: r.key } });
+    const role =
+      found ??
+      (await prisma.role.create({
+        data: { key: r.key, name: r.name, description: r.description, isSystem: true },
+      }));
+    const keys = found ? r.permissions.filter((k) => newPerms.has(k)) : r.permissions;
+    await prisma.rolePermission.createMany({
+      data: keys.map((k) => {
+        const permissionId = perms.get(k);
+        if (!permissionId) throw new Error(`Unknown permission ${k} in role ${r.key}`);
+        return { roleId: role.id, permissionId };
       }),
-    ]);
+      skipDuplicates: true,
+    });
   }
 
   // Cities
@@ -82,7 +87,7 @@ export async function seed(prisma: PrismaClient, adminPhone: string): Promise<vo
     });
   }
 
-  // First admin (also a customer), with wallet and phone identity
+  // Owner: Super Admin + Admin + customer, with wallet and phone identity
   const admin = await prisma.user.upsert({
     where: { phone: adminPhone },
     update: {},
@@ -96,7 +101,9 @@ export async function seed(prisma: PrismaClient, adminPhone: string): Promise<vo
       wallet: { create: {} },
     },
   });
-  const roleIds = await prisma.role.findMany({ where: { key: { in: ['admin', 'customer'] } } });
+  const roleIds = await prisma.role.findMany({
+    where: { key: { in: ['super_admin', 'admin', 'customer'] } },
+  });
   for (const role of roleIds) {
     await prisma.userRole.upsert({
       where: { userId_roleId: { userId: admin.id, roleId: role.id } },

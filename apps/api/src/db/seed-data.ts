@@ -39,6 +39,7 @@ export const PERMISSIONS: Record<string, string> = {
   'integrations.manage': 'Manage integration keys',
   'ai.manage': 'Manage AI providers, models and limits',
   'audit.read': 'Read audit logs',
+  'roles.manage': 'Create and edit roles and their permissions',
 };
 
 const CUSTOMER = [
@@ -60,6 +61,43 @@ const PARTNER_BASE = [
 ];
 
 export const ROLES: { key: string; name: string; description: string; permissions: string[] }[] = [
+  {
+    key: 'super_admin',
+    name: 'Super Admin',
+    description: 'Owner — every permission, cannot be removed or blocked',
+    permissions: Object.keys(PERMISSIONS),
+  },
+  {
+    key: 'manager',
+    name: 'Manager',
+    description: 'Runs daily operations: orders, catalogue, KYC, support',
+    permissions: [
+      'profile.manage.own',
+      'chat.use',
+      'users.read.all',
+      'orders.read.all',
+      'orders.manage.all',
+      'catalog.manage.all',
+      'kyc.approve',
+      'tickets.read.all',
+      'tickets.reply',
+      'chat.takeover',
+      'audit.read',
+    ],
+  },
+  {
+    key: 'executive',
+    name: 'Executive',
+    description: 'Office staff: looks up customers and orders, answers tickets',
+    permissions: [
+      'profile.manage.own',
+      'chat.use',
+      'users.read.all',
+      'orders.read.all',
+      'tickets.read.all',
+      'tickets.reply',
+    ],
+  },
   {
     key: 'customer',
     name: 'Customer',
@@ -111,7 +149,7 @@ export const ROLES: { key: string; name: string; description: string; permission
   {
     key: 'admin',
     name: 'Admin',
-    description: 'Full platform control',
+    description: 'Full platform control (cannot touch the Super Admin)',
     permissions: Object.keys(PERMISSIONS),
   },
 ];
