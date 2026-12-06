@@ -217,7 +217,10 @@ export function createApiClient(opts: ApiClientOptions) {
         ),
       loginWithPassword: (phone: string, password: string) =>
         storeLogin(
-          request<LoginResult>('POST', '/auth/password', { body: { phone, password }, auth: false }),
+          request<LoginResult>('POST', '/auth/password', {
+            body: { phone, password },
+            auth: false,
+          }),
         ),
       changePassword: (body: PasswordChange) =>
         request<{ ok: true; endedOtherDevices: number }>('POST', '/auth/password/change', { body }),

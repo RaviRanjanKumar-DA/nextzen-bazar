@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeIndianMobile, phoneSchema } from './auth.js';
+import { supportHoursSchema, type LegalSettings } from './business.js';
 import type { CityModules, MaintenanceSettings } from './site.js';
 
 // ───────────── Roles ─────────────
@@ -90,7 +91,8 @@ export const contactSettingsSchema = z
     whatsapp: optMobile,
     email: z.union([z.string().trim().email().max(120), z.literal('')]).optional(),
     address: z.string().trim().max(300).optional(),
-    hours: z.string().trim().max(120).optional(),
+    hours: z.string().trim().max(120).optional(), // extra note, e.g. "Closed on Holi"
+    schedule: supportHoursSchema.optional(),
     ...(Object.fromEntries(SOCIAL_LINKS.map((s) => [s.key, optUrl])) as Record<
       SocialKey,
       typeof optUrl
@@ -109,6 +111,7 @@ export interface SiteInfo {
   logoUrl: string;
   contact: ContactSettings;
   maintenance: MaintenanceSettings;
+  legal: LegalSettings;
   cities: CityModules[]; // live cities and the modules switched on there
 }
 

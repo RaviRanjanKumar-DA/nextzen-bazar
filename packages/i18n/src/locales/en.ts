@@ -79,7 +79,8 @@ export const en = {
     usePassword: 'Staff? Log in with password',
     useOtp: 'Log in with a code instead',
     password: 'Password',
-    wrongPassword: 'Wrong mobile number or password',  },
+    wrongPassword: 'Wrong mobile number or password',
+  },
   account: {
     title: 'My account',
     name: 'Name',
@@ -240,7 +241,8 @@ export const en = {
     setPassword: 'Set password',
     currentPassword: 'Current password',
     newPassword: 'New password (at least 8 characters)',
-    passwordChanged: 'Password saved. Other devices were logged out.',  },
+    passwordChanged: 'Password saved. Other devices were logged out.',
+  },
   pages: {
     about: 'About us',
     privacy: 'Privacy policy',

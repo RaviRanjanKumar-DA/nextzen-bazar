@@ -2,6 +2,7 @@ import { createTranslator, type Locale } from '@nextzen/i18n';
 import {
   SOCIAL_LINKS,
   SUPPORT_PHONE,
+  formatSupportHours,
   telLink,
   whatsappLink,
   type ContactSettings,
@@ -10,6 +11,7 @@ import {
 import Link from 'next/link';
 import { formatPhone } from '@/lib/auth-utils';
 import { pageHref } from '@/lib/pages';
+import { SocialIcon } from './social-icon';
 
 const POLICIES = ['about', 'privacy', 'terms', 'refund', 'shipping', 'cancellation'] as const;
 
@@ -18,8 +20,12 @@ export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | 
   const c: Partial<ContactSettings> = site?.contact ?? {};
   const phone = c.phone || `+91${SUPPORT_PHONE}`;
   const socials = [
-    ...SOCIAL_LINKS.filter((s) => c[s.key]).map((s) => ({ label: s.label, url: c[s.key]! })),
-    ...(c.others ?? []),
+    ...SOCIAL_LINKS.filter((s) => c[s.key]).map((s) => ({
+      key: s.key as string,
+      label: s.label as string,
+      url: c[s.key]!,
+    })),
+    ...(c.others ?? []).map((o) => ({ ...o, key: 'website' })),
   ];
   const link = 'hover:text-text underline-offset-4 hover:underline';
   return (
@@ -44,10 +50,18 @@ export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | 
               {c.email}
             </a>
           )}
-          {c.hours && <span>{t('support.hours', { hours: c.hours })}</span>}
+          {(c.schedule || c.hours) && (
+            <span>
+              {t('support.hours', {
+                hours: [c.schedule && formatSupportHours(c.schedule, locale), c.hours]
+                  .filter(Boolean)
+                  .join(' · '),
+              })}
+            </span>
+          )}
         </div>
         {socials.length > 0 && (
-          <nav aria-label={t('support.followUs')} className="flex flex-wrap gap-x-4 gap-y-2">
+          <nav aria-label={t('support.followUs')} className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{t('support.followUs')}:</span>
             {socials.map((s) => (
               <a
@@ -55,9 +69,11 @@ export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | 
                 href={s.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={link}
+                aria-label={s.label}
+                title={s.label}
+                className="inline-flex size-9 items-center justify-center rounded-full bg-surface transition hover:scale-110"
               >
-                {s.label}
+                <SocialIcon name={s.key} />
               </a>
             ))}
           </nav>

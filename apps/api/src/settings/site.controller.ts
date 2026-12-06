@@ -3,11 +3,13 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   cityActiveSchema,
   contactSettingsSchema,
+  legalSettingsSchema,
   maintenanceSchema,
   moduleFlagSchema,
   pageContentSchema,
   pageSlugSchema,
   type ContactSettings,
+  type LegalSettings,
   type MaintenanceSettings,
   type ModuleFlagUpdate,
   type PageContent,
@@ -53,6 +55,26 @@ export class SiteController {
     @Body(new ZodPipe(contactSettingsSchema)) body: ContactSettings,
   ) {
     return this.site.updateContact(user.id, body);
+  }
+
+  // ─── Legal & grievance ───
+
+  @ApiBearerAuth()
+  @Get('admin/settings/legal')
+  @RequirePermissions('settings.manage')
+  legal() {
+    return this.site.legal();
+  }
+
+  @ApiBearerAuth()
+  @Put('admin/settings/legal')
+  @RequirePermissions('settings.manage')
+  @ApiOperation({ summary: 'Business details (legal name, GSTIN…) and grievance officer' })
+  updateLegal(
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodPipe(legalSettingsSchema)) body: LegalSettings,
+  ) {
+    return this.site.updateLegal(user.id, body);
   }
 
   // ─── Policy & About pages ───

@@ -80,7 +80,8 @@ export const hi: Messages = {
     usePassword: 'स्टाफ़? पासवर्ड से लॉगिन करें',
     useOtp: 'कोड से लॉगिन करें',
     password: 'पासवर्ड',
-    wrongPassword: 'मोबाइल नंबर या पासवर्ड गलत है',  },
+    wrongPassword: 'मोबाइल नंबर या पासवर्ड गलत है',
+  },
   account: {
     title: 'मेरा खाता',
     name: 'नाम',
@@ -237,7 +238,8 @@ export const hi: Messages = {
     setPassword: 'पासवर्ड सेट करें',
     currentPassword: 'मौजूदा पासवर्ड',
     newPassword: 'नया पासवर्ड (कम से कम 8 अक्षर)',
-    passwordChanged: 'पासवर्ड सेव हुआ। बाकी डिवाइस से लॉग आउट कर दिया।',  },
+    passwordChanged: 'पासवर्ड सेव हुआ। बाकी डिवाइस से लॉग आउट कर दिया।',
+  },
   pages: {
     about: 'हमारे बारे में',
     privacy: 'गोपनीयता नीति',

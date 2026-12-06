@@ -38,7 +38,7 @@ test('pages: public starter drafts, admin saves, customers cannot', async () => 
   assert.equal((await api.get('/pages/nope')).status, 400);
 
   const list = (await api.get('/admin/pages', owner)).body as unknown as { slug: string }[];
-  assert.equal(list.length, 6);
+  assert.equal(list.length, 8);
 
   const body = {
     hi: { title: 'गोपनीयता नीति', body: 'हम आपकी जानकारी सुरक्षित रखते हैं।' },
@@ -168,4 +168,60 @@ test("dashboard: today's numbers and staff without 2-step", async () => {
   assert.equal(d.maintenance, false);
   assert.ok(d.recent.length > 0);
   assert.equal((await api.get('/admin/dashboard', cust)).status, 403);
+});
+
+test('legal & grievance details, support-hours schedule, new pages', async () => {
+  let site = (await api.get('/site')).body as unknown as SiteInfo;
+  assert.equal(site.legal.businessType, 'Sole proprietorship');
+  assert.equal(site.legal.grievance.designation, 'Grievance Officer');
+  assert.match(site.legal.grievance.phone, /^\+91/);
+
+  const bad = await api.put('/admin/settings/legal', { gstin: 'ABC' }, owner);
+  assert.equal(bad.status, 400);
+  assert.equal((await api.put('/admin/settings/legal', {}, cust)).status, 403);
+  const saved = await api.put(
+    '/admin/settings/legal',
+    {
+      legalName: 'Ravi Kumar',
+      address: 'Boring Road, Patna 800001',
+      gstin: '10abcde1234f1z5',
+      grievance: { name: 'Ravi Kumar', email: 'grievance@example.in', phone: '9876543210' },
+    },
+    owner,
+  );
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  site = (await api.get('/site')).body as unknown as SiteInfo;
+  assert.equal(site.legal.gstin, '10ABCDE1234F1Z5');
+  assert.equal(site.legal.address, 'Boring Road, Patna 800001');
+  assert.equal(site.legal.grievance.designation, 'Grievance Officer', 'blank keeps default');
+  assert.equal(site.legal.grievance.phone, '+919876543210');
+
+  const c = await api.put(
+    '/admin/settings/contact',
+    { schedule: { days: [1, 2, 3, 4, 5, 6], open: '09:00', close: '19:00' } },
+    owner,
+  );
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  site = (await api.get('/site')).body as unknown as SiteInfo;
+  assert.deepEqual(site.contact.schedule, {
+    days: [1, 2, 3, 4, 5, 6],
+    open: '09:00',
+    close: '19:00',
+  });
+  assert.equal(
+    (
+      await api.put(
+        '/admin/settings/contact',
+        { schedule: { days: [1], open: '9', close: '18:00' } },
+        owner,
+      )
+    ).status,
+    400,
+  );
+
+  for (const slug of ['grievance', 'disclaimer']) {
+    const p = (await api.get(`/pages/${slug}`)).body as unknown as PublicPage;
+    assert.equal(p.isDraft, true, slug);
+    assert.ok(p.hi.title && p.en.body.length > 50, slug);
+  }
 });

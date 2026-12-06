@@ -1,9 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   APP_NAME,
+  LEGAL_DEFAULTS,
   SUPPORT_PHONE,
   contactSettingsSchema,
+  legalSettingsSchema,
   type ContactSettings,
+  type LegalSettings,
   type SiteInfo,
 } from '@nextzen/shared';
 import type Redis from 'ioredis';
@@ -16,6 +19,7 @@ import { ModulesService } from './modules.service';
 
 const KEY = 'site.contact';
 const CACHE = 'site:info';
+const LEGAL_KEY = 'site.legal';
 const DEFAULTS: ContactSettings = {
   phone: `+91${SUPPORT_PHONE}`,
   whatsapp: `+91${SUPPORT_PHONE}`,
@@ -54,6 +58,7 @@ export class SiteService {
       logoUrl: `${loadEnv().WEB_URL}/brand/logo.png`,
       contact: await this.contact(),
       maintenance: await this.maintenance.get(),
+      legal: await this.legal(),
       cities: await this.modules.cityModules(),
     };
     // Short cache: maintenance/module changes also clear it straight away.
@@ -83,5 +88,40 @@ export class SiteService {
     });
     await this.redis.del(CACHE);
     return this.contact();
+  }
+
+  /** Seller details + grievance officer. Blank fields fall back to the defaults. */
+  async legal(): Promise<LegalSettings> {
+    const row = await this.prisma.appSetting.findUnique({ where: { key: LEGAL_KEY } });
+    const parsed = legalSettingsSchema.safeParse(row?.value ?? {});
+    const v = parsed.success ? parsed.data : legalSettingsSchema.parse({});
+    const pick = <T extends object>(val: T, def: T): T =>
+      Object.fromEntries(
+        Object.entries(def).map(([k, d]) => [k, (val as Record<string, unknown>)[k] || d]),
+      ) as T;
+    return { ...pick(v, LEGAL_DEFAULTS), grievance: pick(v.grievance, LEGAL_DEFAULTS.grievance) };
+  }
+
+  async updateLegal(actorId: string, value: LegalSettings): Promise<LegalSettings> {
+    const before = await this.legal();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.appSetting.upsert({
+        where: { key: LEGAL_KEY },
+        update: { value, updatedBy: actorId },
+        create: { key: LEGAL_KEY, value, updatedBy: actorId },
+      });
+      await this.audit.record(
+        {
+          action: 'settings.legal.update',
+          entityType: 'setting',
+          entityId: LEGAL_KEY,
+          before,
+          after: value,
+        },
+        tx,
+      );
+    });
+    await this.redis.del(CACHE);
+    return this.legal();
   }
 }

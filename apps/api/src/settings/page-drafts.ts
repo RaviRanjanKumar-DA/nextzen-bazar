@@ -77,4 +77,62 @@ export const PAGE_DRAFTS: Record<PageSlug, PageContent> = {
       body: `- ऑर्डर: विक्रेता के पैक करने तक मुफ़्त रद्द करें।\n- घरेलू सेवा: समय से 2 घंटे पहले तक मुफ़्त रद्द करें; बाद में रद्द करने पर ऐप में दिखाया गया छोटा विज़िट शुल्क लग सकता है।\n- अगर हम या विक्रेता रद्द करें तो पूरा रिफ़ंड मिलेगा।\n\n${contactHi}`,
     },
   },
+  grievance: {
+    en: {
+      title: 'Grievance redressal',
+      body: `${who}
+
+If something went wrong with an order, a service or your account, tell us — we will fix it.
+
+## How to raise a complaint
+- Call or WhatsApp us, or write from the Help section in the app
+- Share your order or booking number and what happened
+
+## What happens next
+- We acknowledge your complaint within 48 hours and give you a ticket number
+- We resolve it within one month of receiving it
+- Not happy with the answer? Ask for it to go to our Grievance Officer (details on this page)
+
+You can also approach the National Consumer Helpline (1915) or consumer commission.`,
+    },
+    hi: {
+      title: 'शिकायत निवारण',
+      body: `${whoHi}
+
+ऑर्डर, सेवा या खाते में कोई समस्या हो तो हमें बताएँ — हम सुलझाएँगे।
+
+## शिकायत कैसे करें
+- हमें कॉल या WhatsApp करें, या ऐप के सहायता सेक्शन से लिखें
+- ऑर्डर या बुकिंग नंबर और समस्या बताएँ
+
+## आगे क्या होगा
+- 48 घंटे में शिकायत की पुष्टि और टिकट नंबर
+- शिकायत मिलने के एक महीने के अंदर समाधान
+- जवाब से संतुष्ट नहीं? शिकायत अधिकारी तक भेजने को कहें (विवरण इसी पेज पर)
+
+आप राष्ट्रीय उपभोक्ता हेल्पलाइन (1915) या उपभोक्ता आयोग से भी संपर्क कर सकते हैं।`,
+    },
+  },
+  disclaimer: {
+    en: {
+      title: 'Disclaimer',
+      body: `- Product details, photos and prices are given by sellers; we check them but small differences can happen.
+- Service providers are independent professionals verified by us.
+- Health information in the app is general guidance, not medical advice — always consult a doctor.
+- Government-document help is assistance only; final decisions are made by the government office.
+- AI assistant answers can be wrong; please check important information.
+
+${contact}`,
+    },
+    hi: {
+      title: 'अस्वीकरण',
+      body: `- सामान की जानकारी, फ़ोटो और कीमत विक्रेता देते हैं; हम जाँचते हैं, फिर भी थोड़ा अंतर हो सकता है।
+- सेवा प्रदाता स्वतंत्र पेशेवर हैं जिनकी हमने जाँच की है।
+- ऐप की स्वास्थ्य जानकारी सामान्य मार्गदर्शन है, डॉक्टरी सलाह नहीं — हमेशा डॉक्टर से मिलें।
+- सरकारी दस्तावेज़ सहायता केवल मदद है; अंतिम फ़ैसला सरकारी दफ़्तर का होता है।
+- AI सहायक के जवाब गलत हो सकते हैं; ज़रूरी जानकारी जाँच लें।
+
+${contactHi}`,
+    },
+  },
 };

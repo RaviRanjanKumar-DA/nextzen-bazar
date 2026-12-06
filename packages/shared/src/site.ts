@@ -15,6 +15,8 @@ export const PAGE_SLUGS = [
   'refund',
   'shipping',
   'cancellation',
+  'grievance',
+  'disclaimer',
 ] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 export const pageSlugSchema = z.enum(PAGE_SLUGS);
