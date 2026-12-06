@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider, useI18n } from '@/i18n';
+import { MaintenanceGate } from '@/maintenance-gate';
 import { SessionProvider } from '@/session';
 import { useTheme } from '@/theme';
 
@@ -30,7 +31,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <SessionProvider>
-          <ThemedStack />
+          <MaintenanceGate>
+            <ThemedStack />
+          </MaintenanceGate>
         </SessionProvider>
       </I18nProvider>
     </SafeAreaProvider>

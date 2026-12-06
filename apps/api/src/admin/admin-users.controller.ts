@@ -10,9 +10,11 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { staffInviteSchema, type StaffInvite } from '@nextzen/shared';
 import { z } from 'zod';
 import { CurrentUser, RequirePermissions, type RequestUser } from '../access/decorators';
 import { ZodPipe } from '../common/zod.pipe';
+import { AdminDashboardService } from './admin-dashboard.service';
 import { AdminUsersService } from './admin-users.service';
 
 const page = {
@@ -39,13 +41,39 @@ const blockBody = z.object({ reason: z.string().trim().min(3).max(255) });
 @ApiBearerAuth()
 @Controller('admin')
 export class AdminUsersController {
-  constructor(private readonly users: AdminUsersService) {}
+  constructor(
+    private readonly users: AdminUsersService,
+    private readonly dashboard: AdminDashboardService,
+  ) {}
+
+  @Get('dashboard')
+  @RequirePermissions('users.read.all')
+  @ApiOperation({ summary: "Today's numbers (IST), staff without 2-step, maintenance state" })
+  stats() {
+    return this.dashboard.stats();
+  }
 
   @Get('users')
   @RequirePermissions('users.read.all')
   @ApiOperation({ summary: 'Search users (phone, email, name), filter by role/status' })
   list(@Query(new ZodPipe(userListQuery)) q: z.infer<typeof userListQuery>) {
     return this.users.list(q);
+  }
+
+  @Post('users')
+  @RequirePermissions('users.manage')
+  @ApiOperation({ summary: 'Add a staff member by phone (before their first login)' })
+  @ApiBody({ schema: { example: { phone: '9876543210', name: 'Amit', roles: ['executive'] } } })
+  invite(@CurrentUser() me: RequestUser, @Body(new ZodPipe(staffInviteSchema)) b: StaffInvite) {
+    return this.users.invite(me.id, b);
+  }
+
+  @Post('users/:id/2fa/reset')
+  @HttpCode(200)
+  @RequirePermissions('users.manage')
+  @ApiOperation({ summary: 'Turn off 2-step for a staff member who lost their phone' })
+  resetTwoFactor(@CurrentUser() me: RequestUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.resetTwoFactor(me.id, id);
   }
 
   @Get('users/:id')

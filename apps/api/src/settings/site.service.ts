@@ -7,10 +7,12 @@ import {
   type SiteInfo,
 } from '@nextzen/shared';
 import type Redis from 'ioredis';
+import { MaintenanceService } from '../access/maintenance.service';
 import { AuditService } from '../audit/audit.service';
 import { loadEnv } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
+import { ModulesService } from './modules.service';
 
 const KEY = 'site.contact';
 const CACHE = 'site:info';
@@ -34,6 +36,8 @@ export class SiteService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly maintenance: MaintenanceService,
+    private readonly modules: ModulesService,
   ) {}
 
   async contact(): Promise<ContactSettings> {
@@ -49,8 +53,11 @@ export class SiteService {
       name: APP_NAME,
       logoUrl: `${loadEnv().WEB_URL}/brand/logo.png`,
       contact: await this.contact(),
+      maintenance: await this.maintenance.get(),
+      cities: await this.modules.cityModules(),
     };
-    await this.redis.set(CACHE, JSON.stringify(info), 'EX', 300);
+    // Short cache: maintenance/module changes also clear it straight away.
+    await this.redis.set(CACHE, JSON.stringify(info), 'EX', 60);
     return info;
   }
 

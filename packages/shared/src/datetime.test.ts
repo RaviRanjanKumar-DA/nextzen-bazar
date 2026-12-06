@@ -18,3 +18,17 @@ test('English and Hindi formats show the IST date and time', () => {
   assert.match(hi, /12:15/);
   assert.match(hi, /दिस/); // दिसंबर
 });
+
+test('istStartOfDay gives the UTC instant of IST midnight', async () => {
+  const { istStartOfDay } = await import('./site.js');
+  // 2026-12-06 01:00 IST = 2026-12-05 19:30 UTC → day starts 2026-12-05 18:30 UTC
+  assert.equal(
+    istStartOfDay(new Date('2026-12-05T19:30:00Z')).toISOString(),
+    '2026-12-05T18:30:00.000Z',
+  );
+  // 2026-12-06 23:59 IST
+  assert.equal(
+    istStartOfDay(new Date('2026-12-06T18:29:00Z')).toISOString(),
+    '2026-12-05T18:30:00.000Z',
+  );
+});

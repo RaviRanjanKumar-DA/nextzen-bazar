@@ -14,9 +14,11 @@ const MOCK = process.env.NEXT_PUBLIC_AUTH_MOCK === 'true';
 
 export function LoginForm({ next }: { next: string }) {
   const { t } = useI18n();
-  const { api, status, loginWithOtp, loginWithGoogle } = useSession();
+  const { api, status, loginWithOtp, loginWithGoogle, verifyTwoFactor } = useSession();
   const router = useRouter();
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'twofa'>('phone');
+  const [challenge, setChallenge] = useState('');
+  const [tfCode, setTfCode] = useState('');
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
   const [code, setCode] = useState('');
@@ -78,10 +80,35 @@ export function LoginForm({ next }: { next: string }) {
     if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
     return run(async () => {
       try {
-        await loginWithOtp(e164, code);
+        const r = await loginWithOtp(e164, code);
+        if ('twoFactorRequired' in r) return askSecondStep(r.challengeToken);
         router.replace(next);
       } catch (err) {
         setError(message(err, t('auth.invalidCode')));
+      }
+    });
+  };
+
+  function askSecondStep(token: string) {
+    setChallenge(token);
+    setTfCode('');
+    setStep('twofa');
+  }
+
+  const verifySecond = (e: FormEvent) => {
+    e.preventDefault();
+    const c = tfCode.trim().toUpperCase();
+    if (!/^(\d{6}|[A-Z0-9]{4}-?[A-Z0-9]{4})$/.test(c)) return setError(t('auth.invalidCode'));
+    return run(async () => {
+      try {
+        await verifyTwoFactor(challenge, c);
+        router.replace(next);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          setError(err.message);
+          // Expired or too many tries → start again.
+          if (!/tries left/.test(err.message)) setStep('phone');
+        } else setError(message(err, t('errors.generic')));
       }
     });
   };
@@ -90,7 +117,8 @@ export function LoginForm({ next }: { next: string }) {
     run(async () => {
       try {
         // Real Google sign-in (Google Identity Services) is wired when GOOGLE_CLIENT_ID is set.
-        await loginWithGoogle('mock:test.user@example.com:Test User');
+        const r = await loginWithGoogle('mock:test.user@example.com:Test User');
+        if ('twoFactorRequired' in r) return askSecondStep(r.challengeToken);
         router.replace(next);
       } catch (err) {
         setError(message(err, t('errors.generic')));
@@ -101,7 +129,27 @@ export function LoginForm({ next }: { next: string }) {
     <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
       <h1 className="text-2xl font-bold">{t('auth.loginTitle')}</h1>
 
-      {step === 'phone' ? (
+      {step === 'twofa' ? (
+        <form onSubmit={verifySecond} className="mt-6 flex flex-col gap-4" noValidate>
+          <h2 className="text-lg font-bold">{t('auth.twoFactorTitle')}</h2>
+          <p className="text-text-muted">{t('auth.twoFactorHint')}</p>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-semibold">{t('auth.twoFactorCode')}</span>
+            <Input
+              autoComplete="one-time-code"
+              maxLength={9}
+              className="text-center text-2xl tracking-[0.3em]"
+              value={tfCode}
+              onChange={(e) => setTfCode(e.target.value)}
+              aria-invalid={Boolean(error)}
+              autoFocus
+            />
+          </label>
+          <Button type="submit" block disabled={busy}>
+            {busy ? t('common.loading') : t('auth.verify')}
+          </Button>
+        </form>
+      ) : step === 'phone' ? (
         <form onSubmit={sendCode} className="mt-6 flex flex-col gap-4" noValidate>
           <label className="flex flex-col gap-1.5">
             <span className="font-semibold">{t('auth.phoneLabel')}</span>

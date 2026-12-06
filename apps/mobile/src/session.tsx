@@ -1,4 +1,10 @@
-import { createApiClient, type ApiClient, type AuthResult, type AuthUser } from '@nextzen/shared';
+import {
+  createApiClient,
+  isTwoFactorChallenge,
+  type ApiClient,
+  type AuthUser,
+  type LoginResult,
+} from '@nextzen/shared';
 import Constants from 'expo-constants';
 import {
   createContext,
@@ -25,8 +31,10 @@ type Session = {
   status: Status;
   user: AuthUser | null;
   api: ApiClient;
-  loginWithOtp: (phone: string, code: string) => Promise<AuthResult>;
-  loginWithGoogle: (idToken: string) => Promise<AuthResult>;
+  /** Returns a challenge instead of logging in when the account has 2-step on. */
+  loginWithOtp: (phone: string, code: string) => Promise<LoginResult>;
+  loginWithGoogle: (idToken: string) => Promise<LoginResult>;
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
 };
 const Ctx = createContext<Session | null>(null);
@@ -74,7 +82,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [api, tokens]);
 
   const value = useMemo<Session>(() => {
-    const accept = (r: AuthResult) => {
+    const accept = (r: LoginResult) => {
+      if (isTwoFactorChallenge(r)) return r;
       setUser(r.user);
       setStatus('in');
       return r;
@@ -85,6 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       api,
       loginWithOtp: async (phone, code) => accept(await api.auth.verifyOtp(phone, code)),
       loginWithGoogle: async (idToken) => accept(await api.auth.google(idToken)),
+      verifyTwoFactor: async (token, code) => accept(await api.auth.verifyTwoFactor(token, code)),
       logout: async () => {
         await api.auth.logout().catch(() => undefined);
         setUser(null);

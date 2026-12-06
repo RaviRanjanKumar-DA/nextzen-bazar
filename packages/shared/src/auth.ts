@@ -66,9 +66,95 @@ export interface AuthUser {
   name: string | null;
   locale: 'hi' | 'en';
   roles: string[];
+  twoFactorEnabled: boolean;
 }
 
 export interface AuthResult extends AuthTokens {
   user: AuthUser;
   isNewUser: boolean;
+}
+
+/** Returned instead of tokens when the account has 2-step verification on. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+  expiresInSec: number;
+}
+
+export type LoginResult = AuthResult | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(r: LoginResult): r is TwoFactorChallenge {
+  return 'twoFactorRequired' in r && r.twoFactorRequired === true;
+}
+
+/** A 6-digit authenticator code, or a recovery code like "AB12-CD34". */
+export const twoFactorCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^(\d{6}|[A-Z0-9]{4}-?[A-Z0-9]{4})$/, 'Enter the 6-digit code from your app'),
+});
+
+export const twoFactorVerifySchema = twoFactorCodeSchema.extend({
+  challengeToken: z.string().min(20).max(200),
+});
+
+export interface TwoFactorSetup {
+  secret: string; // base32, for typing in by hand
+  otpauthUrl: string; // for the QR code
+  expiresInSec: number;
+}
+
+export const profileUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Name is too short').max(120).optional(),
+    email: z
+      .union([z.literal(''), z.string().trim().toLowerCase().email('Enter a valid email')])
+      .optional(),
+    locale: z.enum(['hi', 'en']).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
+
+export const logoutAllSchema = z.object({ keepCurrent: z.boolean().default(true) });
+
+/** One logged-in device/browser (a refresh-token family). */
+export interface SessionInfo {
+  id: string;
+  userAgent: string | null;
+  ip: string | null;
+  signedInAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+/** "Chrome on Windows" style label from a user agent. */
+export function deviceName(ua?: string | null): string {
+  if (!ua) return 'an unknown device';
+  const os = /Android/i.test(ua)
+    ? 'Android'
+    : /iPhone|iPad|iOS/i.test(ua)
+      ? 'iPhone'
+      : /Windows/i.test(ua)
+        ? 'Windows'
+        : /Mac OS/i.test(ua)
+          ? 'Mac'
+          : /Linux/i.test(ua)
+            ? 'Linux'
+            : null;
+  const app = /Expo|okhttp|CFNetwork|Dart/i.test(ua)
+    ? 'NextZen app'
+    : /Edg\//.test(ua)
+      ? 'Edge'
+      : /Chrome\//.test(ua)
+        ? 'Chrome'
+        : /Firefox\//.test(ua)
+          ? 'Firefox'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : null;
+  if (app && os) return `${app} on ${os}`;
+  return app ?? os ?? 'an unknown device';
 }

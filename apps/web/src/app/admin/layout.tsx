@@ -10,8 +10,13 @@ import { ADMIN_PERMISSIONS } from '@/lib/admin';
 import { cn } from '@/lib/utils';
 
 const TABS = [
+  { href: '/admin', key: 'admin.dashboard', perm: 'users.read.all' },
   { href: '/admin/users', key: 'admin.users', perm: 'users.read.all' },
   { href: '/admin/roles', key: 'admin.roles', perm: 'users.read.all' },
+  { href: '/admin/activity', key: 'admin.activity', perm: 'audit.read' },
+  { href: '/admin/pages', key: 'admin.pages', perm: 'settings.manage' },
+  { href: '/admin/modules', key: 'admin.modulesTab', perm: 'settings.manage' },
+  { href: '/admin/maintenance', key: 'admin.maintenance', perm: 'settings.manage' },
   { href: '/admin/contact', key: 'admin.contact', perm: 'settings.manage' },
   { href: '/admin/ai', key: 'admin.ai', perm: 'ai.manage' },
 ] as const;
@@ -36,7 +41,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
-      <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-border">
+      <nav className="mt-4 flex flex-wrap gap-x-1 border-b border-border">
         {TABS.filter((tab) => permissions.includes(tab.perm)).map((tab) => (
           <Link
             key={tab.href}

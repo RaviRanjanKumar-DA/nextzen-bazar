@@ -9,7 +9,7 @@ import {
 
 /**
  * Session endpoints for the website (backend-for-frontend):
- *   POST /api/session/otp-verify | google | refresh | logout
+ *   POST /api/session/otp-verify | google | 2fa-verify | refresh | logout
  * They call the API server-side and keep the refresh token in an httpOnly cookie,
  * so page JavaScript only ever holds the short-lived access token (in memory).
  */
@@ -17,6 +17,7 @@ const API = `${process.env.NEXT_PUBLIC_API_URL}/v1`;
 const LOGIN_PATHS: Record<string, string> = {
   'otp-verify': '/auth/otp/verify',
   google: '/auth/google',
+  '2fa-verify': '/auth/2fa/verify',
 };
 
 function forwardHeaders(req: NextRequest): HeadersInit {
@@ -85,6 +86,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ action: st
     if (action === 'refresh' && upstream.status === 401) res.cookies.delete(REFRESH_COOKIE);
     return res;
   }
+  // 2-step on: pass the challenge through; no cookie until the code is checked.
+  if ((data as { twoFactorRequired?: boolean }).twoFactorRequired)
+    return NextResponse.json(data, { headers: { 'cache-control': 'no-store' } });
   const result = data as AuthResult;
   const res = NextResponse.json(toBrowserSession(result), {
     headers: { 'cache-control': 'no-store' },

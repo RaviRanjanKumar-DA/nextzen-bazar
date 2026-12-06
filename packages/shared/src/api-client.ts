@@ -1,4 +1,13 @@
-import type { AuthResult, AuthTokens, AuthUser } from './auth.js';
+import {
+  isTwoFactorChallenge,
+  type AuthResult,
+  type AuthTokens,
+  type AuthUser,
+  type LoginResult,
+  type ProfileUpdate,
+  type SessionInfo,
+  type TwoFactorSetup,
+} from './auth.js';
 
 /** Error from the API in its standard shape, or a network failure (status 0). */
 export class ApiError extends Error {
@@ -169,9 +178,10 @@ export function createApiClient(opts: ApiClientOptions) {
   const request = <T>(method: string, path: string, o: RequestOptions = {}) =>
     raw<T>(method, path, o, false);
 
-  async function storeLogin(p: Promise<AuthResult>): Promise<AuthResult> {
+  /** Stores tokens on a full login; a 2-step challenge is returned untouched. */
+  async function storeLogin<T extends LoginResult>(p: Promise<T>): Promise<T> {
     const r = await p;
-    await tokens.setTokens(r);
+    if (!isTwoFactorChallenge(r)) await tokens.setTokens(r);
     return r;
   }
 
@@ -198,11 +208,30 @@ export function createApiClient(opts: ApiClientOptions) {
         ),
       verifyOtp: (phone: string, code: string) =>
         storeLogin(
-          request<AuthResult>('POST', '/auth/otp/verify', { body: { phone, code }, auth: false }),
+          request<LoginResult>('POST', '/auth/otp/verify', { body: { phone, code }, auth: false }),
         ),
       google: (idToken: string) =>
-        storeLogin(request<AuthResult>('POST', '/auth/google', { body: { idToken }, auth: false })),
+        storeLogin(
+          request<LoginResult>('POST', '/auth/google', { body: { idToken }, auth: false }),
+        ),
+      verifyTwoFactor: (challengeToken: string, code: string) =>
+        storeLogin(
+          request<AuthResult>('POST', '/auth/2fa/verify', {
+            body: { challengeToken, code },
+            auth: false,
+          }),
+        ),
       me: () => request<Me>('GET', '/auth/me'),
+      updateProfile: (body: ProfileUpdate) => request<Me>('PATCH', '/auth/me', { body }),
+      twoFactorSetup: () => request<TwoFactorSetup>('POST', '/auth/2fa/setup'),
+      twoFactorEnable: (code: string) =>
+        request<{ recoveryCodes: string[] }>('POST', '/auth/2fa/enable', { body: { code } }),
+      twoFactorDisable: (code: string) =>
+        request<{ ok: true }>('POST', '/auth/2fa/disable', { body: { code } }),
+      sessions: () => request<SessionInfo[]>('GET', '/auth/sessions'),
+      endSession: (id: string) => request<{ ok: true }>('DELETE', `/auth/sessions/${id}`),
+      endAllSessions: (keepCurrent: boolean) =>
+        request<{ ended: number }>('POST', '/auth/sessions/logout-all', { body: { keepCurrent } }),
       async logout(): Promise<void> {
         const rt = await tokens.getRefreshToken();
         try {

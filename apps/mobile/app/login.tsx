@@ -1,4 +1,4 @@
-import { ApiError, normalizeIndianMobile } from '@nextzen/shared';
+import { ApiError, isTwoFactorChallenge, normalizeIndianMobile } from '@nextzen/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -14,8 +14,10 @@ const MOCK = process.env.EXPO_PUBLIC_AUTH_MOCK !== 'false';
 export default function Login() {
   const { t } = useI18n();
   const { c } = useTheme();
-  const { api, loginWithOtp, loginWithGoogle } = useSession();
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const { api, loginWithOtp, loginWithGoogle, verifyTwoFactor } = useSession();
+  const [step, setStep] = useState<'phone' | 'code' | 'twofa'>('phone');
+  const [challenge, setChallenge] = useState('');
+  const [tfCode, setTfCode] = useState('');
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
   const [code, setCode] = useState('');
@@ -71,10 +73,33 @@ export default function Login() {
     if (!/^\d{6}$/.test(code)) return setError(t('auth.invalidCode'));
     void run(async () => {
       try {
-        await loginWithOtp(e164, code);
+        const r = await loginWithOtp(e164, code);
+        if (isTwoFactorChallenge(r)) return askSecondStep(r.challengeToken);
         done();
       } catch (e) {
         setError(message(e, t('auth.invalidCode')));
+      }
+    });
+  };
+
+  function askSecondStep(token: string) {
+    setChallenge(token);
+    setTfCode('');
+    setStep('twofa');
+  }
+
+  const verifySecond = () => {
+    const v = tfCode.trim().toUpperCase();
+    if (!/^(\d{6}|[A-Z0-9]{4}-?[A-Z0-9]{4})$/.test(v)) return setError(t('auth.invalidCode'));
+    void run(async () => {
+      try {
+        await verifyTwoFactor(challenge, v);
+        done();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          setError(e.message);
+          if (!/tries left/.test(e.message)) setStep('phone');
+        } else setError(message(e, t('errors.generic')));
       }
     });
   };
@@ -83,7 +108,8 @@ export default function Login() {
     void run(async () => {
       try {
         // Real Google sign-in (expo-auth-session) comes with GOOGLE_CLIENT_ID.
-        await loginWithGoogle('mock:test.user@example.com:Test User');
+        const r = await loginWithGoogle('mock:test.user@example.com:Test User');
+        if (isTwoFactorChallenge(r)) return askSecondStep(r.challengeToken);
         done();
       } catch (e) {
         setError(message(e, t('errors.generic')));
@@ -97,7 +123,25 @@ export default function Login() {
           {t('auth.loginTitle')}
         </Txt>
 
-        {step === 'phone' ? (
+        {step === 'twofa' ? (
+          <>
+            <Txt weight="700">{t('auth.twoFactorTitle')}</Txt>
+            <Txt muted>{t('auth.twoFactorHint')}</Txt>
+            <Field
+              label={t('auth.twoFactorCode')}
+              autoCapitalize="characters"
+              textContentType="oneTimeCode"
+              maxLength={9}
+              value={tfCode}
+              onChangeText={setTfCode}
+              onSubmitEditing={verifySecond}
+              invalid={Boolean(error)}
+              style={{ textAlign: 'center', letterSpacing: 6, fontSize: 22 }}
+              autoFocus
+            />
+            <Button title={t('auth.verify')} onPress={verifySecond} busy={busy} />
+          </>
+        ) : step === 'phone' ? (
           <>
             <Field
               label={t('auth.phoneLabel')}

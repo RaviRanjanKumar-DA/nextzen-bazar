@@ -1,13 +1,16 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { SUPER_ADMIN } from '@nextzen/shared';
+import { SUPER_ADMIN, type StaffInvite } from '@nextzen/shared';
 import { Prisma } from '@prisma/client';
 import { AccessService } from '../access/access.service';
 import { AuditService } from '../audit/audit.service';
+import { TwoFactorService } from '../auth/two-factor.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const listSelect = {
@@ -19,12 +22,14 @@ const listSelect = {
   locale: true,
   createdAt: true,
   lastLoginAt: true,
+  totpEnabledAt: true,
   roles: { select: { role: { select: { key: true } } } },
 } satisfies Prisma.UserSelect;
 
 type ListedUser = Prisma.UserGetPayload<{ select: typeof listSelect }>;
-const flatten = ({ roles, ...u }: ListedUser) => ({
+const flatten = ({ roles, totpEnabledAt, ...u }: ListedUser) => ({
   ...u,
+  twoFactorEnabled: Boolean(totpEnabledAt),
   roles: roles.map((r) => r.role.key).sort(),
 });
 
@@ -42,6 +47,7 @@ export class AdminUsersService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly twoFactor: TwoFactorService,
   ) {}
 
   async list(query: UserListQuery) {
@@ -78,21 +84,57 @@ export class AdminUsersService {
     return flatten(user);
   }
 
-  async grantRole(actorId: string, userId: string, roleKey: string) {
-    if (roleKey === SUPER_ADMIN)
-      throw new ForbiddenException('Super Admin cannot be given through the app');
-    const [user, role] = await Promise.all([this.get(userId), this.findRole(roleKey)]);
-    const { actor, isOwner } = await this.checkTarget(actorId, user);
-    if (roleKey === 'admin' && !isOwner)
-      throw new ForbiddenException('Only the Super Admin can make someone an Admin');
-    if (!isOwner) {
-      const rolePerms = await this.prisma.rolePermission.findMany({
-        where: { roleId: role.id },
-        select: { permission: { select: { key: true } } },
+  /**
+   * Adds a staff member by phone before their first login. They log in with the usual
+   * OTP and land with these roles. Same rules as giving a role.
+   */
+  async invite(actorId: string, b: StaffInvite) {
+    if (await this.prisma.user.findUnique({ where: { phone: b.phone } }))
+      throw new ConflictException(
+        'This number is already registered. Find them in the list and give the role there.',
+      );
+    const roleKeys = [...new Set(['customer', ...b.roles])];
+    const roles = await Promise.all(roleKeys.map((key) => this.checkGrant(actorId, key)));
+    const user = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.user.create({
+        data: {
+          phone: b.phone,
+          name: b.name,
+          referralCode: randomBytes(5).toString('hex').toUpperCase().slice(0, 8),
+          identities: { create: { provider: 'phone', providerId: b.phone } },
+          roles: { create: roles.map((r) => ({ roleId: r.id, grantedBy: actorId })) },
+          wallet: { create: {} },
+        },
       });
-      if (rolePerms.some((p) => !actor.permissions.includes(p.permission.key)))
-        throw new ForbiddenException('You cannot give a role that has permissions you do not have');
-    }
+      await this.audit.record(
+        {
+          action: 'user.invite',
+          entityType: 'user',
+          entityId: u.id,
+          after: { phone: b.phone, name: b.name ?? null, roles: roleKeys.sort() },
+        },
+        tx,
+      );
+      return u;
+    });
+    return this.get(user.id);
+  }
+
+  /** Turns 2-step off for someone who lost their phone (they set it up again). */
+  async resetTwoFactor(actorId: string, userId: string) {
+    const user = await this.get(userId);
+    if (actorId === userId)
+      throw new BadRequestException('Use Account → Security to change your own 2-step');
+    await this.checkTarget(actorId, user);
+    await this.twoFactor.reset(userId, actorId);
+    await this.access.invalidate(userId);
+    return this.get(userId);
+  }
+
+  async grantRole(actorId: string, userId: string, roleKey: string) {
+    const user = await this.get(userId);
+    await this.checkTarget(actorId, user);
+    const role = await this.checkGrant(actorId, roleKey);
     if (user.roles.includes(roleKey)) return user;
     await this.prisma.$transaction(async (tx) => {
       await tx.userRole.create({ data: { userId, roleId: role.id, grantedBy: actorId } });
@@ -224,6 +266,27 @@ export class AdminUsersService {
         throw new ForbiddenException('Only the Super Admin can change an Admin');
     }
     return { actor, isOwner };
+  }
+
+  /** Can this actor give this role? Returns the role. */
+  private async checkGrant(actorId: string, roleKey: string) {
+    if (roleKey === SUPER_ADMIN)
+      throw new ForbiddenException('Super Admin cannot be given through the app');
+    const role = await this.findRole(roleKey);
+    const actor = await this.access.get(actorId);
+    if (!actor) throw new ForbiddenException();
+    const isOwner = actor.roles.includes(SUPER_ADMIN);
+    if (roleKey === 'admin' && !isOwner)
+      throw new ForbiddenException('Only the Super Admin can make someone an Admin');
+    if (!isOwner) {
+      const rolePerms = await this.prisma.rolePermission.findMany({
+        where: { roleId: role.id },
+        select: { permission: { select: { key: true } } },
+      });
+      if (rolePerms.some((p) => !actor.permissions.includes(p.permission.key)))
+        throw new ForbiddenException('You cannot give a role that has permissions you do not have');
+    }
+    return role;
   }
 
   private async findRole(key: string) {

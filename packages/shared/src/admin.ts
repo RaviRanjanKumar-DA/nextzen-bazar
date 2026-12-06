@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { normalizeIndianMobile } from './auth.js';
+import { normalizeIndianMobile, phoneSchema } from './auth.js';
+import type { CityModules, MaintenanceSettings } from './site.js';
 
 // ───────────── Roles ─────────────
 
@@ -107,6 +108,8 @@ export interface SiteInfo {
   name: string;
   logoUrl: string;
   contact: ContactSettings;
+  maintenance: MaintenanceSettings;
+  cities: CityModules[]; // live cities and the modules switched on there
 }
 
 /** Links for "Chat on WhatsApp" and "Call us". */
@@ -164,3 +167,11 @@ export interface AiProviderStatus {
   label: string;
   updatedAt: string | null;
 }
+
+/** Add a staff member by phone before they have ever logged in. */
+export const staffInviteSchema = z.object({
+  phone: phoneSchema,
+  name: z.string().trim().min(2).max(120).optional(),
+  roles: z.array(roleKeySchema).min(1, 'Pick at least one role').max(10),
+});
+export type StaffInvite = z.infer<typeof staffInviteSchema>;

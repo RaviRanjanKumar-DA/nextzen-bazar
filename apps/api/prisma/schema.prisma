@@ -132,6 +132,10 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
   deletedAt       DateTime?  @map("deleted_at")
+  /// 2-step verification (authenticator app). Secret is AES-GCM encrypted; recovery codes are HMAC hashes.
+  totpSecretEnc   String?    @map("totp_secret_enc") @db.VarChar(255)
+  totpEnabledAt   DateTime?  @map("totp_enabled_at")
+  totpRecovery    String[]   @default([]) @map("totp_recovery")
 
   identities      UserIdentity[]
   refreshTokens   RefreshToken[]

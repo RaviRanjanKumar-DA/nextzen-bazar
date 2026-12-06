@@ -29,7 +29,15 @@ test('browser session never contains the refresh token', () => {
     accessTokenExpiresIn: 900,
     refreshToken: 'SECRET',
     refreshTokenExpiresAt: '2030-01-01T00:00:00.000Z',
-    user: { id: 'u', phone: null, email: null, name: null, locale: 'hi', roles: [] },
+    user: {
+      id: 'u',
+      phone: null,
+      email: null,
+      name: null,
+      locale: 'hi',
+      roles: [],
+      twoFactorEnabled: false,
+    },
     isNewUser: true,
   });
   assert.ok(!JSON.stringify(s).includes('SECRET'));

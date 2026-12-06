@@ -32,6 +32,7 @@ export interface RequestUser {
   id: string;
   roles: string[];
   permissions: string[];
+  sessionId?: string; // the logged-in device (refresh-token family)
 }
 
 export type AuthedRequest = Request & { user?: RequestUser };

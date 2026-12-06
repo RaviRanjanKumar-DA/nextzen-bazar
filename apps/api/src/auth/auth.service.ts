@@ -1,11 +1,25 @@
 import { randomBytes } from 'node:crypto';
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { AuthResult, AuthUser } from '@nextzen/shared';
+import {
+  deviceName,
+  type AuthResult,
+  type AuthUser,
+  type LoginResult,
+  type ProfileUpdate,
+} from '@nextzen/shared';
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoogleVerifier } from './google.verifier';
 import { OtpService } from './otp.service';
 import { TokenService, type ClientInfo } from './token.service';
+import { TwoFactorService } from './two-factor.service';
 
 const userInclude = { roles: { include: { role: true } } } satisfies Prisma.UserInclude;
 type UserWithRoles = Prisma.UserGetPayload<{ include: typeof userInclude }>;
@@ -17,9 +31,11 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly tokens: TokenService,
     private readonly google: GoogleVerifier,
+    private readonly twoFactor: TwoFactorService,
+    private readonly audit: AuditService,
   ) {}
 
-  async loginWithOtp(phone: string, code: string, client: ClientInfo): Promise<AuthResult> {
+  async loginWithOtp(phone: string, code: string, client: ClientInfo): Promise<LoginResult> {
     await this.otp.verify(phone, code);
 
     let isNewUser = false;
@@ -39,7 +55,7 @@ export class AuthService {
     return this.finishLogin(user, isNewUser, 'auth.login.otp', client);
   }
 
-  async loginWithGoogle(idToken: string, client: ClientInfo): Promise<AuthResult> {
+  async loginWithGoogle(idToken: string, client: ClientInfo): Promise<LoginResult> {
     const g = await this.google.verify(idToken);
     if (!g.emailVerified) throw new UnauthorizedException('Your Google email is not verified');
 
@@ -85,6 +101,55 @@ export class AuthService {
     return { ...tokens, user: this.toAuthUser(user), isNewUser: false };
   }
 
+  /** Second step of a login when 2-step verification is on. */
+  async verifyTwoFactor(token: string, code: string, client: ClientInfo): Promise<AuthResult> {
+    const c = await this.twoFactor.completeChallenge(token, code);
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: c.userId },
+      include: userInclude,
+    });
+    return this.issueLogin(user, c.isNewUser, `${c.action}.2fa`, client);
+  }
+
+  async updateProfile(userId: string, body: ProfileUpdate): Promise<AuthUser> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const data: Prisma.UserUpdateInput = {};
+    if (body.name !== undefined) data.name = body.name;
+    if (body.locale !== undefined) data.locale = body.locale;
+    if (body.email !== undefined) {
+      const email = body.email || null;
+      if (!email && !user.phone)
+        throw new BadRequestException('Add a mobile number before removing your email');
+      if (email !== user.email) {
+        data.email = email;
+        data.emailVerifiedAt = null; // verified again in Step 26 (email links)
+      }
+    }
+    const changed = Object.keys(data).filter((k) => k !== 'emailVerifiedAt');
+    if (changed.length) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.user.update({ where: { id: userId }, data });
+          await this.audit.record(
+            {
+              action: 'user.profile.update',
+              entityType: 'user',
+              entityId: userId,
+              before: Object.fromEntries(changed.map((k) => [k, user[k as keyof typeof user]])),
+              after: Object.fromEntries(changed.map((k) => [k, data[k as keyof typeof data]])),
+            },
+            tx,
+          );
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+          throw new ConflictException('This email is already used by another account');
+        throw e;
+      }
+    }
+    return this.me(userId);
+  }
+
   async logout(refreshToken: string): Promise<void> {
     await this.tokens.revokeByToken(refreshToken);
   }
@@ -119,13 +184,29 @@ export class AuthService {
     });
   }
 
+  /** Asks for the authenticator code first when 2-step verification is on. */
   private async finishLogin(
+    user: UserWithRoles,
+    isNewUser: boolean,
+    action: string,
+    client: ClientInfo,
+  ): Promise<LoginResult> {
+    this.assertActive(user);
+    if (user.totpEnabledAt)
+      return this.twoFactor.createChallenge({ userId: user.id, isNewUser, action });
+    return this.issueLogin(user, isNewUser, action, client);
+  }
+
+  private async issueLogin(
     user: UserWithRoles,
     isNewUser: boolean,
     action: string,
     client: ClientInfo,
   ): Promise<AuthResult> {
     this.assertActive(user);
+    const otherDevices = await this.prisma.refreshToken.count({
+      where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } },
+    });
     const roles = user.roles.map((r) => r.role.key);
     const [{ refreshId: _refreshId, ...tokens }] = await Promise.all([
       this.tokens.issue(user.id, roles, client),
@@ -141,6 +222,23 @@ export class AuthService {
         },
       }),
     ]);
+    // New-login alert (in-app now; SMS/WhatsApp copies arrive with Steps 26–27).
+    if (otherDevices > 0)
+      await this.prisma.notification.create({
+        data: {
+          userId: user.id,
+          channel: 'in_app',
+          event: 'auth.new_login',
+          title: 'New login to your account',
+          body: `New login from ${deviceName(client.userAgent)}. Not you? Log out other devices from Account → Security.`,
+          data: {
+            ip: client.ip?.slice(0, 45) ?? null,
+            userAgent: client.userAgent?.slice(0, 255) ?? null,
+          },
+          status: 'done',
+          sentAt: new Date(),
+        },
+      });
     return { ...tokens, user: this.toAuthUser(user), isNewUser };
   }
 
@@ -157,6 +255,7 @@ export class AuthService {
       name: u.name,
       locale: u.locale,
       roles: u.roles.map((r) => r.role.key).sort(),
+      twoFactorEnabled: Boolean(u.totpEnabledAt),
     };
   }
 }

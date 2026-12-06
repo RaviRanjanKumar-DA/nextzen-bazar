@@ -1,13 +1,18 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import jwt from 'jsonwebtoken';
-import type { AuthTokens } from '@nextzen/shared';
+import type Redis from 'ioredis';
+import type { AuthTokens, SessionInfo } from '@nextzen/shared';
 import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
+import { REDIS } from '../redis/redis.module';
+
+const revokedKey = (sid: string) => `session:revoked:${sid}`;
 
 export interface AccessPayload {
   sub: string;
   roles: string[];
+  sid?: string; // refresh-token family = one logged-in device
   typ: 'access';
 }
 
@@ -26,10 +31,11 @@ export class TokenService {
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly prisma: PrismaService,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  signAccess(userId: string, roles: string[]): string {
-    const payload: AccessPayload = { sub: userId, roles, typ: 'access' };
+  signAccess(userId: string, roles: string[], sid?: string): string {
+    const payload: AccessPayload = { sub: userId, roles, sid, typ: 'access' };
     return jwt.sign(payload, this.env.JWT_ACCESS_SECRET, {
       algorithm: 'HS256',
       expiresIn: this.env.JWT_ACCESS_TTL,
@@ -70,7 +76,7 @@ export class TokenService {
       },
     });
     return {
-      accessToken: this.signAccess(userId, roles),
+      accessToken: this.signAccess(userId, roles, familyId),
       accessTokenExpiresIn: this.env.JWT_ACCESS_TTL,
       refreshToken,
       refreshTokenExpiresAt: expiresAt.toISOString(),
@@ -126,11 +132,65 @@ export class TokenService {
     if (row) await this.revokeFamily(row.familyId);
   }
 
+  /** True when the device was logged out — its access token stops working at once. */
+  async isRevoked(sid: string): Promise<boolean> {
+    return (await this.redis.exists(revokedKey(sid))) === 1;
+  }
+
+  /** Active devices for a user, newest first. */
+  async sessions(userId: string, currentSid?: string): Promise<SessionInfo[]> {
+    const live = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!live.length) return [];
+    const firsts = await this.prisma.refreshToken.groupBy({
+      by: ['familyId'],
+      where: { familyId: { in: live.map((t) => t.familyId) } },
+      _min: { createdAt: true },
+    });
+    const signedIn = new Map(firsts.map((f) => [f.familyId, f._min.createdAt]));
+    const seen = new Set<string>();
+    return live
+      .filter((t) => !seen.has(t.familyId) && seen.add(t.familyId))
+      .map((t) => ({
+        id: t.familyId,
+        userAgent: t.userAgent,
+        ip: t.ip,
+        signedInAt: (signedIn.get(t.familyId) ?? t.createdAt).toISOString(),
+        lastActiveAt: t.createdAt.toISOString(),
+        current: t.familyId === currentSid,
+      }));
+  }
+
+  /** Logs out one device of this user. Returns false if it isn't theirs / already ended. */
+  async revokeSession(userId: string, familyId: string): Promise<boolean> {
+    const n = await this.prisma.refreshToken.count({
+      where: { userId, familyId, revokedAt: null },
+    });
+    if (!n) return false;
+    await this.revokeFamily(familyId);
+    return true;
+  }
+
+  /** Logs out every device of a user (optionally keeping one). Returns how many ended. */
+  async revokeAll(userId: string, keepSid?: string): Promise<number> {
+    const rows = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, ...(keepSid ? { familyId: { not: keepSid } } : {}) },
+      select: { familyId: true },
+      distinct: ['familyId'],
+    });
+    for (const r of rows) await this.revokeFamily(r.familyId);
+    return rows.length;
+  }
+
   private async revokeFamily(familyId: string): Promise<void> {
     await this.prisma.refreshToken.updateMany({
       where: { familyId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    // Access tokens live at most JWT_ACCESS_TTL; remember the logout that long.
+    await this.redis.set(revokedKey(familyId), '1', 'EX', this.env.JWT_ACCESS_TTL);
   }
 
   private hash(token: string): string {

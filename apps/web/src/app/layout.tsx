@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createTranslator } from '@nextzen/i18n';
 import { googleFontsUrl } from '@nextzen/ui-tokens';
 import { I18nProvider } from '@/components/i18n-provider';
+import { MaintenanceGate } from '@/components/maintenance-gate';
 import { SessionProvider } from '@/components/session-provider';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
@@ -41,7 +42,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <I18nProvider locale={locale}>
           <SessionProvider hasSession={hasSession}>
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1">
+              <MaintenanceGate maintenance={site?.maintenance ?? null}>{children}</MaintenanceGate>
+            </main>
             <SiteFooter locale={locale} site={site} />
           </SessionProvider>
         </I18nProvider>

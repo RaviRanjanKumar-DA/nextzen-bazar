@@ -4,7 +4,13 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { INestApplication } from '@nestjs/common';
-import { ApiError, createApiClient, createMemoryTokenStore, type ApiClient } from '@nextzen/shared';
+import {
+  ApiError,
+  createApiClient,
+  createMemoryTokenStore,
+  type ApiClient,
+  type AuthResult,
+} from '@nextzen/shared';
 import { client as testClient } from './test/http';
 
 let app: INestApplication;
@@ -45,7 +51,7 @@ test('login with OTP through the shared client, then /me', async () => {
   const { api, store } = newClient();
   const sent = await api.auth.requestOtp('9999900001');
   assert.equal(sent.phone, TEST_ADMIN_PHONE);
-  const login = await api.auth.verifyOtp('9999900001', '123456');
+  const login = (await api.auth.verifyOtp('9999900001', '123456')) as AuthResult;
   assert.equal(store.getAccessToken(), login.accessToken);
   const me = await api.auth.me();
   assert.deepEqual(me.roles, ['admin', 'customer', 'super_admin']);
@@ -56,7 +62,7 @@ test('expired/invalid access token is refreshed automatically and the call succe
   await helper.clearLimits('9876522222');
   const { api, store } = newClient();
   await api.auth.requestOtp('9876522222');
-  const login = await api.auth.verifyOtp('9876522222', '123456');
+  const login = (await api.auth.verifyOtp('9876522222', '123456')) as AuthResult;
   // Simulate an expired access token: keep the refresh token, break the access token.
   store.setTokens({ ...login, accessToken: 'expired.token.value' });
   const me = await api.auth.me();

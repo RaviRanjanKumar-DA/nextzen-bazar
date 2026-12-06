@@ -6,6 +6,7 @@ import {
   createMemoryTokenStore,
   type ApiClient,
   type AuthUser,
+  type TwoFactorChallenge,
 } from '@nextzen/shared';
 import {
   createContext,
@@ -27,14 +28,19 @@ type Session = {
   /** Live permissions from /auth/me (used to show admin menus; the API enforces them). */
   permissions: string[];
   api: ApiClient;
-  loginWithOtp: (phone: string, code: string) => Promise<BrowserSession>;
-  loginWithGoogle: (idToken: string) => Promise<BrowserSession>;
+  /** Returns a challenge instead of logging in when the account has 2-step on. */
+  loginWithOtp: (phone: string, code: string) => Promise<LoginStep>;
+  loginWithGoogle: (idToken: string) => Promise<LoginStep>;
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<LoginStep>;
+  /** Re-reads the user after a profile change. */
+  reloadUser: () => Promise<void>;
   logout: () => Promise<void>;
 };
+type LoginStep = BrowserSession | TwoFactorChallenge;
 const Ctx = createContext<Session | null>(null);
 
 /** Calls our own /api/session/* routes, which keep the refresh token in an httpOnly cookie. */
-async function sessionCall(action: string, body?: unknown): Promise<BrowserSession> {
+async function sessionCall<T = BrowserSession>(action: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api/session/${action}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -55,7 +61,7 @@ async function sessionCall(action: string, body?: unknown): Promise<BrowserSessi
       e?.requestId,
     );
   }
-  return data as BrowserSession;
+  return data as T;
 }
 
 /** Serialises refreshes across tabs, so two tabs never send the same (rotating) refresh token. */
@@ -88,6 +94,10 @@ export function SessionProvider({
       return s;
     },
     [tokens],
+  );
+  const acceptStep = useCallback(
+    (s: LoginStep): LoginStep => ('twoFactorRequired' in s ? s : accept(s)),
+    [accept],
   );
   const refresh = useCallback(
     () =>
@@ -144,8 +154,17 @@ export function SessionProvider({
       user,
       permissions,
       api,
-      loginWithOtp: async (phone, code) => accept(await sessionCall('otp-verify', { phone, code })),
-      loginWithGoogle: async (idToken) => accept(await sessionCall('google', { idToken })),
+      loginWithOtp: async (phone, code) =>
+        acceptStep(await sessionCall<LoginStep>('otp-verify', { phone, code })),
+      loginWithGoogle: async (idToken) =>
+        acceptStep(await sessionCall<LoginStep>('google', { idToken })),
+      verifyTwoFactor: async (challengeToken, code) =>
+        acceptStep(await sessionCall<LoginStep>('2fa-verify', { challengeToken, code })),
+      reloadUser: async () => {
+        const me = await api.auth.me();
+        setUser(me);
+        setPermissions(me.permissions);
+      },
       logout: async () => {
         await fetch('/api/session/logout', { method: 'POST' }).catch(() => undefined);
         tokens.clear();
@@ -153,7 +172,7 @@ export function SessionProvider({
         setStatus('out');
       },
     }),
-    [status, user, permissions, api, accept, tokens],
+    [status, user, permissions, api, accept, acceptStep, tokens],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

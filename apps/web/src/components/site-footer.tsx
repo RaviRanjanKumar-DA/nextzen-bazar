@@ -7,7 +7,11 @@ import {
   type ContactSettings,
   type SiteInfo,
 } from '@nextzen/shared';
+import Link from 'next/link';
 import { formatPhone } from '@/lib/auth-utils';
+import { pageHref } from '@/lib/pages';
+
+const POLICIES = ['about', 'privacy', 'terms', 'refund', 'shipping', 'cancellation'] as const;
 
 export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | null }) {
   const t = createTranslator(locale);
@@ -58,6 +62,13 @@ export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | 
             ))}
           </nav>
         )}
+        <nav aria-label={t('pages.policies')} className="flex flex-wrap gap-x-4 gap-y-2">
+          {POLICIES.map((p) => (
+            <Link key={p} href={pageHref(p)} className={link}>
+              {t(`pages.${p}`)}
+            </Link>
+          ))}
+        </nav>
         {c.address && <p>{c.address}</p>}
         <p>{t('support.rights', { year: new Date().getFullYear(), owner: t('app.name') })}</p>
       </div>

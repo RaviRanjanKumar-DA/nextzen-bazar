@@ -35,13 +35,20 @@ export class AccessGuard implements CanActivate {
     const [scheme, token] = (req.headers.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Please log in');
     const payload = this.tokens.verifyAccess(token);
+    if (payload.sid && (await this.tokens.isRevoked(payload.sid)))
+      throw new UnauthorizedException('Session expired. Please log in again.');
 
     const access = await this.access.get(payload.sub);
     if (!access) throw new UnauthorizedException('Session expired. Please log in again.');
     if (access.status !== 'active')
       throw new ForbiddenException('This account is blocked. Please contact support.');
 
-    req.user = { id: payload.sub, roles: access.roles, permissions: access.permissions };
+    req.user = {
+      id: payload.sub,
+      roles: access.roles,
+      permissions: access.permissions,
+      sessionId: payload.sid,
+    };
     const store = currentContext();
     if (store) store.userId = payload.sub;
 
