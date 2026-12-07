@@ -13,7 +13,16 @@ import { formatPhone } from '@/lib/auth-utils';
 import { pageHref } from '@/lib/pages';
 import { SocialIcon } from './social-icon';
 
-const POLICIES = ['about', 'privacy', 'terms', 'refund', 'shipping', 'cancellation'] as const;
+const POLICIES = [
+  'about',
+  'privacy',
+  'terms',
+  'refund',
+  'shipping',
+  'cancellation',
+  'grievance',
+  'disclaimer',
+] as const;
 
 export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | null }) {
   const t = createTranslator(locale);
@@ -86,6 +95,18 @@ export function SiteFooter({ locale, site }: { locale: Locale; site: SiteInfo | 
           ))}
         </nav>
         {c.address && <p>{c.address}</p>}
+        {site?.legal && (
+          <p>
+            {[
+              site.legal.legalName,
+              site.legal.businessType,
+              site.legal.address !== c.address && site.legal.address,
+              site.legal.gstin && `GSTIN ${site.legal.gstin}`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
         <p>{t('support.rights', { year: new Date().getFullYear(), owner: t('app.name') })}</p>
       </div>
     </footer>

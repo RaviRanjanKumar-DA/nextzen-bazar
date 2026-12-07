@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PAGE_SLUGS, type PageSlug } from '@nextzen/shared';
+import { LegalDetails } from '@/components/legal-details';
 import { PolicyPage } from '@/components/policy-page';
 import { getLocale } from '@/lib/locale';
-import { getPage } from '@/lib/site';
+import { getPage, getSiteInfo } from '@/lib/site';
 
 type Props = { params: Promise<{ slug: string }> };
 const isSlug = (s: string): s is PageSlug =>
@@ -20,5 +21,13 @@ export default async function LegalPage({ params }: Props) {
   if (!isSlug(slug)) notFound();
   const page = await getPage(slug);
   if (!page) notFound();
-  return <PolicyPage page={page} locale={await getLocale()} />;
+  const locale = await getLocale();
+  const legal = slug === 'grievance' ? (await getSiteInfo())?.legal : undefined;
+  return (
+    <PolicyPage
+      page={page}
+      locale={locale}
+      extra={legal && <LegalDetails legal={legal} locale={locale} />}
+    />
+  );
 }

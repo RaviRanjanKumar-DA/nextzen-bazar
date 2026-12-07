@@ -4,10 +4,27 @@ import Link from 'next/link';
 import { pageHref, toBlocks } from '@/lib/pages';
 import { Card } from './ui/card';
 
-const LINKS = ['about', 'privacy', 'terms', 'refund', 'shipping', 'cancellation'] as const;
+const LINKS = [
+  'about',
+  'privacy',
+  'terms',
+  'refund',
+  'shipping',
+  'cancellation',
+  'grievance',
+  'disclaimer',
+] as const;
 
 /** Renders a page's text safely (React text nodes only). */
-export function PolicyPage({ page, locale }: { page: PublicPage; locale: Locale }) {
+export function PolicyPage({
+  page,
+  locale,
+  extra,
+}: {
+  page: PublicPage;
+  locale: Locale;
+  extra?: React.ReactNode;
+}) {
   const t = createTranslator(locale);
   const c = page[locale];
   return (
@@ -37,6 +54,7 @@ export function PolicyPage({ page, locale }: { page: PublicPage; locale: Locale 
           )}
         </div>
       </Card>
+      {extra}
       <nav aria-label={t('pages.policies')} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {LINKS.filter((s) => s !== page.slug).map((s) => (
           <Link key={s} href={pageHref(s)} className="text-primary hover:underline">

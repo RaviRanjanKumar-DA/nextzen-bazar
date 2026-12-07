@@ -18,6 +18,7 @@ const TABS = [
   { href: '/admin/modules', key: 'admin.modulesTab', perm: 'settings.manage' },
   { href: '/admin/maintenance', key: 'admin.maintenance', perm: 'settings.manage' },
   { href: '/admin/contact', key: 'admin.contact', perm: 'settings.manage' },
+  { href: '/admin/legal', key: 'admin.legal', perm: 'settings.manage' },
   { href: '/admin/ai', key: 'admin.ai', perm: 'ai.manage' },
 ] as const;
 
