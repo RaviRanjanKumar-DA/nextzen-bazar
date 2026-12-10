@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createTranslator } from '@nextzen/i18n';
 import { googleFontsUrl } from '@nextzen/ui-tokens';
 import { I18nProvider } from '@/components/i18n-provider';
+import { JsonLd } from '@/components/json-ld';
 import { MaintenanceGate } from '@/components/maintenance-gate';
 import { SessionProvider } from '@/components/session-provider';
 import { SiteFooter } from '@/components/site-footer';
@@ -10,13 +11,27 @@ import { SiteHeader } from '@/components/site-header';
 import { getSiteInfo } from '@/lib/site';
 import { REFRESH_COOKIE } from '@/lib/auth-utils';
 import { getLocale } from '@/lib/locale';
+import { buildMetadata, organizationJsonLd, SITE_NAME, siteUrl, websiteJsonLd } from '@/lib/seo';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = createTranslator(await getLocale());
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   return {
+    // Defaults for every page; each page passes its own values through buildMetadata().
+    ...buildMetadata({
+      description: t('seo.description'),
+      keywords: t('seo.keywords'),
+      path: '/',
+      locale,
+    }),
+    metadataBase: new URL(siteUrl()),
     title: { default: `${t('app.name')} — ${t('app.tagline')}`, template: `%s · ${t('app.name')}` },
-    description: t('app.tagline'),
+    applicationName: SITE_NAME,
+    creator: SITE_NAME,
+    publisher: SITE_NAME,
+    category: 'shopping',
+    formatDetection: { telephone: false },
   };
 }
 
@@ -31,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   const hasSession = (await cookies()).has(REFRESH_COOKIE);
   const site = await getSiteInfo();
+  const t = createTranslator(locale);
   return (
     <html lang={locale}>
       <head>
@@ -39,6 +55,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href={googleFontsUrl} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        <JsonLd
+          data={[
+            organizationJsonLd(site, t('seo.description')),
+            websiteJsonLd(t('seo.description')),
+          ]}
+        />
         <I18nProvider locale={locale}>
           <SessionProvider hasSession={hasSession}>
             <SiteHeader />

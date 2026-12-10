@@ -310,4 +310,17 @@ export const hi: Messages = {
     hours: 'सहायता का समय: {{hours}}',
     rights: '© {{year}} {{owner}}। सर्वाधिकार सुरक्षित।',
   },
+  seo: {
+    description:
+      'NextZen Bazar बिहार का अपना सुपर-ऐप: ऑनलाइन खरीदारी करें और घर की सेवाएँ, स्वास्थ्य, वाहन किराया, यात्रा, सरकारी काग़ज़ात में मदद और बहुत कुछ बुक करें, हिन्दी या अंग्रेज़ी में। पटना से शुरुआत।',
+    keywords:
+      'NextZen Bazar, बिहार ऑनलाइन शॉपिंग, पटना ऑनलाइन शॉपिंग, पटना होम सर्विस, ऑनलाइन सेवा बुकिंग, लोकल बाज़ार, हिन्दी शॉपिंग ऐप, online shopping Bihar, home services Patna',
+    homeDescription:
+      'लोकल दुकानों से खरीदारी करें और भरोसेमंद होम सर्विस, स्वास्थ्य, वाहन किराया, यात्रा और सरकारी काग़ज़ात में मदद बुक करें, एक खाते और एक वॉलेट से। जल्द ही पटना, बिहार में।',
+    loginDescription:
+      'अपने मोबाइल नंबर से NextZen Bazar में लॉग इन या साइन अप करें। खरीदारी और सेवाओं के लिए एक ही खाता।',
+    accountDescription: 'अपनी NextZen Bazar प्रोफ़ाइल, पासवर्ड, 2-चरण सत्यापन और डिवाइस सँभालें।',
+    adminDescription: 'NextZen Bazar एडमिन कंसोल।',
+    pageKeywords: 'NextZen Bazar {{title}}, {{title}}, NextZen Bazar नीति, NextZen Bazar पटना',
+  },
 };

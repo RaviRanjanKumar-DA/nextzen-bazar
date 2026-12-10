@@ -4,10 +4,19 @@ import { redirect } from 'next/navigation';
 import { createTranslator } from '@nextzen/i18n';
 import { REFRESH_COOKIE } from '@/lib/auth-utils';
 import { getLocale } from '@/lib/locale';
+import { buildMetadata } from '@/lib/seo';
 import { AccountView } from './account-view';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: createTranslator(await getLocale())('account.title') };
+  const locale = await getLocale();
+  const t = createTranslator(locale);
+  return buildMetadata({
+    title: t('account.title'),
+    description: t('seo.accountDescription'),
+    path: '/account',
+    locale,
+    noIndex: true,
+  });
 }
 
 export default async function AccountPage() {

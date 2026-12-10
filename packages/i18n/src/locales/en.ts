@@ -313,4 +313,18 @@ export const en = {
     hours: 'Support hours: {{hours}}',
     rights: '© {{year}} {{owner}}. All rights reserved.',
   },
+  seo: {
+    description:
+      'NextZen Bazar is a Bihar-first super-app: shop online and book home services, healthcare, vehicle rental, travel, govt document help and more, in Hindi or English. Starting in Patna.',
+    keywords:
+      'NextZen Bazar, online shopping Bihar, online shopping Patna, home services Patna, book services online, local marketplace India, Hindi shopping app, healthcare booking, vehicle rental Patna, govt document help',
+    homeDescription:
+      'Shop from local sellers and book trusted home services, healthcare, vehicle rental, travel and govt document help with one account and one wallet. Coming soon to Patna, Bihar.',
+    loginDescription:
+      'Log in or sign up to NextZen Bazar with your mobile number. One account for shopping and services.',
+    accountDescription:
+      'Manage your NextZen Bazar profile, password, 2-step verification and devices.',
+    adminDescription: 'NextZen Bazar admin console.',
+    pageKeywords: 'NextZen Bazar {{title}}, {{title}}, NextZen Bazar policy, NextZen Bazar Patna',
+  },
 };

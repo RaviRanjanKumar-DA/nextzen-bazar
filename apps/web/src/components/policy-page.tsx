@@ -1,7 +1,9 @@
 import { createTranslator, type Locale } from '@nextzen/i18n';
 import { formatDateIST, type PublicPage } from '@nextzen/shared';
 import Link from 'next/link';
-import { pageHref, toBlocks } from '@/lib/pages';
+import { pageHref, pageSummary, toBlocks } from '@/lib/pages';
+import { breadcrumbJsonLd, webPageJsonLd } from '@/lib/seo';
+import { JsonLd } from './json-ld';
 import { Card } from './ui/card';
 
 const LINKS = [
@@ -27,8 +29,30 @@ export function PolicyPage({
 }) {
   const t = createTranslator(locale);
   const c = page[locale];
+  const path = pageHref(page.slug);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
+      <JsonLd
+        data={[
+          webPageJsonLd({
+            type:
+              page.slug === 'about'
+                ? 'AboutPage'
+                : page.slug === 'grievance'
+                  ? 'ContactPage'
+                  : 'WebPage',
+            name: c.title,
+            description: pageSummary(c.body) || c.title,
+            path,
+            locale,
+            dateModified: page.updatedAt,
+          }),
+          breadcrumbJsonLd([
+            { name: t('nav.home'), path: '/' },
+            { name: c.title, path },
+          ]),
+        ]}
+      />
       <Card className="p-6 sm:p-8" lang={locale}>
         <h1 className="text-2xl font-bold sm:text-3xl">{c.title}</h1>
         {page.updatedAt && (

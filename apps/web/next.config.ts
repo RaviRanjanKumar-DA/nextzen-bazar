@@ -15,6 +15,8 @@ const config: NextConfig = {
   turbopack: { root },
   env: {
     NEXT_PUBLIC_API_URL: process.env.API_URL ?? 'http://localhost:4050',
+    // Public address of the website: canonical links, Open Graph, sitemap, robots.txt, JSON-LD.
+    NEXT_PUBLIC_SITE_URL: process.env.WEB_URL ?? 'http://localhost:3050',
     // Shows the "test mode: use code 123456" hint and the mock Google button.
     NEXT_PUBLIC_AUTH_MOCK: String((process.env.SMS_PROVIDER ?? 'mock') === 'mock'),
   },

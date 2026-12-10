@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import { createTranslator } from '@nextzen/i18n';
 import { MODULES, PILOT_MODULES } from '@nextzen/shared';
+import { JsonLd } from '@/components/json-ld';
 import { Card } from '@/components/ui/card';
 import { getLocale } from '@/lib/locale';
+import { buildMetadata, serviceListJsonLd, webPageJsonLd } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
 const ICONS: Record<(typeof MODULES)[number], string> = {
@@ -15,11 +18,39 @@ const ICONS: Record<(typeof MODULES)[number], string> = {
   garden: '🌿',
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = createTranslator(locale);
+  return buildMetadata({
+    description: t('seo.homeDescription'),
+    shareTitle: `${t('app.name')} — ${t('app.tagline')}`,
+    keywords: [t('seo.keywords'), ...MODULES.map((m) => t(`modules.${m}`))],
+    path: '/',
+    locale,
+  });
+}
+
 export default async function HomePage() {
-  const t = createTranslator(await getLocale());
+  const locale = await getLocale();
+  const t = createTranslator(locale);
   const city = t('home.cityPatna');
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+      <JsonLd
+        data={[
+          webPageJsonLd({
+            type: 'CollectionPage',
+            name: `${t('app.name')} — ${t('app.tagline')}`,
+            description: t('seo.homeDescription'),
+            path: '/',
+            locale,
+          }),
+          serviceListJsonLd(
+            t('home.whatDoYouNeed'),
+            MODULES.map((m) => t(`modules.${m}`)),
+          ),
+        ]}
+      />
       <section className="rounded-xl bg-primary px-6 py-10 text-on-primary sm:px-10">
         <span className="inline-block rounded-full bg-accent px-3 py-1 text-sm font-semibold text-on-accent">
           {t('home.comingSoon', { city })}

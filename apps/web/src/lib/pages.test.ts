@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pageHref, toBlocks } from './pages.ts';
+import { pageHref, pageSummary, toBlocks } from './pages.ts';
 
 test('toBlocks: headings, bullets, paragraphs; HTML stays text', () => {
   const b = toBlocks(
@@ -18,4 +18,8 @@ test('toBlocks: headings, bullets, paragraphs; HTML stays text', () => {
 test('pageHref', () => {
   assert.equal(pageHref('about'), '/about');
   assert.equal(pageHref('refund'), '/legal/refund');
+});
+
+test('pageSummary: first paragraphs only, headings and bullets skipped', () => {
+  assert.equal(pageSummary('## Head\nIntro text.\n\n- a\n- b\n\nMore.'), 'Intro text. More.');
 });
