@@ -12,6 +12,29 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # API tests are end-to-end: they need Postgres (pgvector) and Redis, like local Docker.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: nextzen
+          POSTGRES_PASSWORD: nextzen_local
+          POSTGRES_DB: nextzen_test
+        ports:
+          - 5450:5432
+        options: >-
+          --health-cmd "pg_isready -U nextzen -d nextzen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6390:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # CI Redis has no password; everything else comes from .env.example (mock integrations).
+      REDIS_URL: redis://localhost:6390/0
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,6 +43,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
       - run: pnpm format:check
       - run: pnpm build
       - run: pnpm lint
