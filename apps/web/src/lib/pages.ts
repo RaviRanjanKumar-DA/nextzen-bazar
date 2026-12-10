@@ -39,3 +39,14 @@ export function toBlocks(body: string): Block[] {
   }
   return out;
 }
+
+/** Meta description for a page: its first paragraph(s) as plain text. */
+export function pageSummary(body: string): string {
+  const paras = toBlocks(body).flatMap((b) => (b.type === 'p' ? [b.text] : []));
+  let out = '';
+  for (const p of paras) {
+    out = out ? `${out} ${p}` : p;
+    if (out.length >= 120) break;
+  }
+  return out;
+}

@@ -4,6 +4,7 @@ import { PAGE_SLUGS, type PageSlug } from '@nextzen/shared';
 import { LegalDetails } from '@/components/legal-details';
 import { PolicyPage } from '@/components/policy-page';
 import { getLocale } from '@/lib/locale';
+import { policyMetadata } from '@/lib/policy-seo';
 import { getPage, getSiteInfo } from '@/lib/site';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -12,8 +13,7 @@ const isSlug = (s: string): s is PageSlug =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const page = isSlug(slug) ? await getPage(slug) : null;
-  return { title: page?.[await getLocale()].title };
+  return policyMetadata(isSlug(slug) ? await getPage(slug) : null, await getLocale());
 }
 
 export default async function LegalPage({ params }: Props) {
