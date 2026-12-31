@@ -83,6 +83,22 @@ test('search in English, Hinglish and Hindi finds the same category', async () =
   }
 });
 
+test('what a kind of place sells is searchable: product words find the right shops', async () => {
+  for (const [q, slug] of [
+    ['atta', 'grocery'],
+    ['सीमेंट', 'hardware-building'],
+    ['saree', 'clothing'],
+    ['x ray', 'labs'],
+  ] as const) {
+    const r = await search('motihari', { q });
+    assert.equal(r.fuzzy, false, q);
+    assert.ok(
+      r.items.some((i) => i.category.slug === slug),
+      q,
+    );
+  }
+});
+
 test('a misspelt word falls back to close spellings; nonsense finds nothing', async () => {
   const r = await search('bettiah', { q: 'jwelers' });
   assert.ok(r.total > 0);
