@@ -46,7 +46,7 @@ interface CityFile {
 
 /**
  * Loads data/directory/*.json. Safe to re-run: records are matched by source id, places that left
- * the source are deleted, and anything staff have hidden stays hidden.
+ * the source are deleted, and anything staff decided (hidden, or approved from review) stays.
  */
 export async function importDirectory(prisma: PrismaClient): Promise<Record<string, number>> {
   const categories = read<CategoryRow[]>('categories.json');
@@ -126,7 +126,8 @@ export async function importDirectory(prisma: PrismaClient): Promise<Record<stri
             lat = excluded.lat, lng = excluded.lng, confidence = excluded.confidence,
             provider = excluded.provider, license = excluded.license,
             source_updated_at = excluded.source_updated_at, search_text = excluded.search_text,
-            status = CASE WHEN directory_listings.status = 'hidden' THEN directory_listings.status
+            status = CASE WHEN directory_listings.status = 'hidden'
+                          OR directory_listings.reviewed_at IS NOT NULL THEN directory_listings.status
                           ELSE excluded.status END,
             updated_at = now()`;
           await tx.directoryListing.deleteMany({
@@ -134,6 +135,7 @@ export async function importDirectory(prisma: PrismaClient): Promise<Record<stri
               cityId: city.id,
               source: file.source,
               status: { not: 'hidden' },
+              reviewedAt: null,
               sourceId: { notIn: rows.map((r) => r.source_id) },
             },
           });

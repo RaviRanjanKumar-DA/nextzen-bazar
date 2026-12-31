@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addressLine, directoryHref, isListingId, parseSearch } from './directory.ts';
+import {
+  addressLine,
+  directionsUrl,
+  directoryHref,
+  isListingId,
+  parseSearch,
+} from './directory.ts';
 
 test('directoryHref: category in the path, the rest in the query, page 1 left out', () => {
   assert.equal(directoryHref('bettiah'), '/city/bettiah');
@@ -29,4 +35,13 @@ test('addressLine does not repeat the area', () => {
   assert.equal(line('Main Rd, Lal Bazar'), 'Main Rd, Lal Bazar, 845438');
   assert.equal(line('Lal Bazar 845438'), 'Lal Bazar 845438');
   assert.equal(line(null), 'Lal Bazar, 845438');
+});
+
+test('directions use the location, or name and address when there is none', () => {
+  const place = { name: 'A & B Store', address: 'Lal Bazar' };
+  assert.match(directionsUrl({ ...place, lat: 26.8, lng: 84.5 }, 'Bettiah'), /=26\.8%2C84\.5$/);
+  assert.match(
+    directionsUrl({ ...place, lat: null, lng: null }, 'Bettiah'),
+    /=A%20%26%20B%20Store/,
+  );
 });

@@ -12,9 +12,12 @@ async function directoryUrls(): Promise<string[]> {
   try {
     const cities = (await getDirectoryCities()) ?? [];
     const summaries = await Promise.all(cities.map((c) => getDirectorySummary(c.slug)));
-    return summaries.flatMap((s) =>
-      s ? [`/city/${s.slug}`, ...s.categories.map((c) => `/city/${s.slug}/${c.slug}`)] : [],
-    );
+    return [
+      '/city/add',
+      ...summaries.flatMap((s) =>
+        s ? [`/city/${s.slug}`, ...s.categories.map((c) => `/city/${s.slug}/${c.slug}`)] : [],
+      ),
+    ];
   } catch {
     return [];
   }

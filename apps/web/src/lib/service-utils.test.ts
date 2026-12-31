@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createTranslator } from '@nextzen/i18n';
-import { duration, slotDay, slotTime } from './service-utils';
+import { duration, slotDay, slotTime } from './service-utils.ts';
 
 test('slot times are shown in IST', () => {
   assert.equal(slotTime('2027-01-04T02:30:00.000Z'), '8–10 am');
