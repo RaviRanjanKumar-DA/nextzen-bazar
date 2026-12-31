@@ -157,6 +157,49 @@ test('worker applies, and works only after the ID check', async () => {
   assert.equal(list.total, 1);
 });
 
+test('worker photo: customers see it only after our check; staff decide about what they saw', async () => {
+  const PNG = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(64),
+  ]);
+  const send = async (token = ram, data = PNG) => {
+    const res = await fetch(`${await app.getUrl()}/v1/provider/photo`, {
+      method: 'POST',
+      headers: { 'content-type': 'image/png', authorization: `Bearer ${token}` },
+      body: new Uint8Array(data),
+    });
+    return { status: res.status, body: (await res.json()) as { provider: ProviderView } };
+  };
+  assert.equal((await send(cust)).status, 404);
+  assert.equal((await send(ram, Buffer.from('<svg/>'.repeat(5)))).status, 400);
+  const one = as<{ provider: ProviderView }>(await send()).provider;
+  assert.deepEqual([!!one.photoId, one.photoChecked], [true, false]);
+  const waiting = async () =>
+    as<BookingPage>(await api.get('/admin/services/providers?photo=1', owner)).total;
+  assert.equal(await waiting(), 1);
+
+  const url = `/admin/services/providers/${ramId}/photo`;
+  const two = as<{ provider: ProviderView }>(await send()).provider;
+  assert.equal((await api.get(`/files/${one.photoId}`)).status, 404, 'the old one is gone');
+  as(await api.post(url, { photoId: two.photoId, ok: true }, ram), 403);
+  as(await api.post(url, { photoId: one.photoId, ok: true }, owner), 400);
+  const ok = as<ProviderView>(await api.post(url, { photoId: two.photoId, ok: true }, owner));
+  assert.deepEqual([ok.photoChecked, await waiting()], [true, 0]);
+
+  const again = as<{ provider: ProviderView }>(await send()).provider;
+  assert.equal(again.photoChecked, false, 'every new photo is checked');
+  const no = as<ProviderView>(await api.post(url, { photoId: again.photoId, ok: false }, owner));
+  assert.equal(no.photoId, null);
+  const last = as<{ provider: ProviderView }>(await send()).provider;
+  // Seen together with the ID while approving: checked too, but only that photo.
+  const status = `/admin/services/providers/${ramId}/status`;
+  const approve = async (photoId: string) =>
+    as<ProviderView>(
+      await api.post(status, { status: 'approved', idChecked: true, photoId }, owner),
+    ).photoChecked;
+  assert.deepEqual([await approve(two.photoId!), await approve(last.photoId!)], [false, true]);
+});
+
 test('booking: right price only, own address, real times, no double booking', async () => {
   const s = (await slot(0)).start;
   const post = (extra: object, token = cust) => api.post('/bookings', body(s, extra), token);
@@ -210,6 +253,8 @@ test('job life: first to accept wins, extra charge makes a new code, finish, rat
   let b = await mine(id);
   assert.equal(b.status, 'assigned');
   assert.match(b.worker!.phone!, /^\+9198765000/);
+  if (b.worker!.id === ramId) assert.ok(b.worker!.photoId, 'they see who comes');
+  else assert.equal(b.worker!.photoId, null);
   assert.equal((await move({ status: 'on_the_way' }, lost)).status, 404);
   assert.equal((await move({ status: 'in_progress' })).status, 409, 'must set off first');
   assert.match(as<BookingView>(await move({ status: 'on_the_way' })).visit.address, /Naya Bazar/);

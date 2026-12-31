@@ -31,6 +31,8 @@ type Session = {
   status: Status;
   user: AuthUser | null;
   api: ApiClient;
+  /** Loads the name, roles and so on again (after a change, or when the start was offline). */
+  reloadUser: () => Promise<void>;
   /** Returns a challenge instead of logging in when the account has 2-step on. */
   loginWithOtp: (phone: string, code: string) => Promise<LoginResult>;
   loginWithGoogle: (idToken: string) => Promise<LoginResult>;
@@ -73,7 +75,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setStatus('in');
         }
       } catch {
-        if (alive) setStatus('out'); // offline or expired: the token stays until the API rejects it
+        // Offline is not logged out: the pages say so and load once the connection is back.
+        if (alive) setStatus((await tokens.getRefreshToken()) ? 'in' : 'out');
       }
     })();
     return () => {
@@ -92,6 +95,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       status,
       user,
       api,
+      reloadUser: async () => setUser(await api.auth.me()),
       loginWithOtp: async (phone, code) => accept(await api.auth.verifyOtp(phone, code)),
       loginWithGoogle: async (idToken) => accept(await api.auth.google(idToken)),
       verifyTwoFactor: async (token, code) => accept(await api.auth.verifyTwoFactor(token, code)),

@@ -686,6 +686,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         rating: average(p.ratingSum, p.ratingCount),
         ratingCount: p.ratingCount,
         experienceYears: p.experienceYears,
+        photoId: p.photoCheckedAt ? p.photoFileId : null,
       },
       visit: {
         name: as === 'pool' ? b.visitName.split(' ')[0]! : b.visitName,

@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, normalizeIndianMobile } from '@nextzen/shared';
+import { ApiError, normalizeIndianMobile, type LoginBy } from '@nextzen/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useI18n } from '@/components/i18n-provider';
@@ -12,17 +12,20 @@ import { formatPhone } from '@/lib/auth-utils';
 
 const MOCK = process.env.NEXT_PUBLIC_AUTH_MOCK === 'true';
 
-export function LoginForm({ next }: { next: string }) {
-  const { t } = useI18n();
+export function LoginForm({ next, loginBy = 'sms' }: { next: string; loginBy?: LoginBy }) {
+  const { t, locale } = useI18n();
   const { api, status, loginWithOtp, loginWithGoogle, loginWithPassword, verifyTwoFactor } =
     useSession();
   const router = useRouter();
-  const [step, setStep] = useState<'phone' | 'code' | 'twofa' | 'password'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'twofa' | 'password'>(
+    loginBy === 'none' ? 'password' : 'phone',
+  );
   const [password, setPassword] = useState('');
   const [challenge, setChallenge] = useState('');
   const [tfCode, setTfCode] = useState('');
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
+  const [via, setVia] = useState<LoginBy>(loginBy);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +68,8 @@ export function LoginForm({ next }: { next: string }) {
     if (!n) return setError(t('errors.invalidPhone'));
     return run(async () => {
       try {
-        const r = await api.auth.requestOtp(n);
+        const r = await api.auth.requestOtp(n, locale);
+        setVia(r.via);
         setE164(n);
         setCode('');
         setStep('code');
@@ -181,17 +185,21 @@ export function LoginForm({ next }: { next: string }) {
           <Button type="submit" block disabled={busy}>
             {busy ? t('common.loading') : t('auth.login')}
           </Button>
-          <Button
-            type="button"
-            variant="link"
-            className="self-center"
-            onClick={() => {
-              setStep('phone');
-              setError(null);
-            }}
-          >
-            {t('auth.useOtp')}
-          </Button>
+          {loginBy === 'none' ? (
+            <p className="text-sm text-text-muted">{t('whatsapp.noCodes')}</p>
+          ) : (
+            <Button
+              type="button"
+              variant="link"
+              className="self-center"
+              onClick={() => {
+                setStep('phone');
+                setError(null);
+              }}
+            >
+              {t('auth.useOtp')}
+            </Button>
+          )}
         </form>
       ) : step === 'twofa' ? (
         <form onSubmit={verifySecond} className="mt-6 flex flex-col gap-4" noValidate>
@@ -235,8 +243,13 @@ export function LoginForm({ next }: { next: string }) {
             </div>
           </label>
           <Button type="submit" block disabled={busy}>
-            {busy ? t('common.loading') : t('auth.sendCode')}
+            {busy
+              ? t('common.loading')
+              : t(loginBy === 'whatsapp' ? 'whatsapp.sendCode' : 'auth.sendCode')}
           </Button>
+          {loginBy === 'whatsapp' && (
+            <p className="text-sm text-text-muted">{t('whatsapp.loginNote')}</p>
+          )}
           <Button
             type="button"
             variant="link"
@@ -252,7 +265,9 @@ export function LoginForm({ next }: { next: string }) {
       ) : (
         <form onSubmit={verify} className="mt-6 flex flex-col gap-4" noValidate>
           <p className="text-text-muted">
-            {t('auth.codeSentTo', { phone: formatPhone(e164) })}{' '}
+            {t(via === 'whatsapp' ? 'whatsapp.sentTo' : 'auth.codeSentTo', {
+              phone: formatPhone(e164),
+            })}{' '}
             <button
               type="button"
               className="font-semibold text-primary hover:underline"

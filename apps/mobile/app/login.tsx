@@ -1,4 +1,9 @@
-import { ApiError, isTwoFactorChallenge, normalizeIndianMobile } from '@nextzen/shared';
+import {
+  ApiError,
+  isTwoFactorChallenge,
+  normalizeIndianMobile,
+  type LoginBy,
+} from '@nextzen/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -12,7 +17,7 @@ import { Button, Card, Field, Screen, Txt } from '@/ui';
 const MOCK = process.env.EXPO_PUBLIC_AUTH_MOCK !== 'false';
 
 export default function Login() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { c } = useTheme();
   const { api, loginWithOtp, loginWithGoogle, verifyTwoFactor } = useSession();
   const [step, setStep] = useState<'phone' | 'code' | 'twofa'>('phone');
@@ -20,6 +25,7 @@ export default function Login() {
   const [tfCode, setTfCode] = useState('');
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState('');
+  const [via, setVia] = useState<LoginBy>('sms');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +63,8 @@ export default function Login() {
     if (!n) return setError(t('errors.invalidPhone'));
     void run(async () => {
       try {
-        const r = await api.auth.requestOtp(n);
+        const r = await api.auth.requestOtp(n, locale);
+        setVia(r.via);
         setE164(n);
         setCode('');
         setStep('code');
@@ -161,7 +168,11 @@ export default function Login() {
         ) : (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Txt muted>{t('auth.codeSentTo', { phone: formatPhone(e164) })}</Txt>
+              <Txt muted>
+                {t(via === 'whatsapp' ? 'whatsapp.sentTo' : 'auth.codeSentTo', {
+                  phone: formatPhone(e164),
+                })}
+              </Txt>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {

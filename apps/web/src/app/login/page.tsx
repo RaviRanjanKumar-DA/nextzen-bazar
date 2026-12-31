@@ -3,6 +3,7 @@ import { createTranslator } from '@nextzen/i18n';
 import { safeNext } from '@/lib/auth-utils';
 import { getLocale } from '@/lib/locale';
 import { buildMetadata } from '@/lib/seo';
+import { getSiteInfo } from '@/lib/site';
 import { LoginForm } from './login-form';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,9 +27,10 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const { next } = await searchParams;
+  const site = await getSiteInfo();
   return (
     <div className="px-4 py-10 sm:py-16">
-      <LoginForm next={safeNext(next)} />
+      <LoginForm next={safeNext(next)} loginBy={site?.loginBy} />
     </div>
   );
 }

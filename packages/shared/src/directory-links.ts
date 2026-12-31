@@ -79,6 +79,7 @@ export const DIRECTORY_LINKS: Record<string, CategoryLinks> = {
   jewellery: link(
     'Gold and silver ornaments, rings, mangalsutra, watches',
     'सोने-चाँदी के गहने, अंगूठी, मंगलसूत्र, घड़ी',
+    'jewellery',
   ),
   mobiles: link(
     'New phones, chargers, covers, earphones, screen repair, SIM',
@@ -116,6 +117,7 @@ export const DIRECTORY_LINKS: Record<string, CategoryLinks> = {
   'agriculture-garden': link(
     'Seeds, fertilizer, pesticide, plants, animal feed, farm tools',
     'बीज, खाद, कीटनाशक, पौधे, पशु आहार, खेती के औज़ार',
+    'garden',
   ),
   'vehicle-showrooms': link(
     'New and used bikes, scooters, cars, e-rickshaws, tractors',
@@ -124,13 +126,15 @@ export const DIRECTORY_LINKS: Record<string, CategoryLinks> = {
   'vehicle-repair': link(
     'Bike and car servicing, puncture, tyres, engine oil, battery, spare parts',
     'बाइक और कार सर्विसिंग, पंचर, टायर, इंजन ऑयल, बैटरी, पुर्ज़े',
+    undefined,
+    'bike-car-repair',
   ),
   'petrol-pumps': link('Petrol, diesel, CNG, air for tyres', 'पेट्रोल, डीज़ल, सीएनजी, टायर में हवा'),
   'home-services': link(
     'House design, interior work, building work, dry cleaning, laundry',
     'घर का नक्शा, इंटीरियर, निर्माण का काम, ड्राई क्लीन, लॉन्ड्री',
     undefined,
-    'cleaning painter carpenter pest-control',
+    'cleaning painter carpenter pest-control laundry',
   ),
   'repair-workers': link(
     'Electrician, plumber, carpenter, painter, AC, RO, fridge and washing machine repair',
@@ -146,10 +150,13 @@ export const DIRECTORY_LINKS: Record<string, CategoryLinks> = {
     'Haircut, facial, bridal makeup, threading, mehndi, cosmetics',
     'बाल कटाई, फेशियल, दुल्हन मेकअप, थ्रेडिंग, मेहंदी, कॉस्मेटिक्स',
     'beauty',
+    'beautician',
   ),
   'events-photo': link(
     'Wedding photos, video, DJ, tent, decoration, catering',
     'शादी की फ़ोटो, वीडियो, डीजे, टेंट, सजावट, कैटरिंग',
+    undefined,
+    'photographer',
   ),
   'printing-digital': link(
     'Photocopy, print, online forms, Aadhaar and PAN work, banners, visiting cards',
@@ -194,6 +201,11 @@ export const SERVICE_WORDS: Record<string, string> = {
   cleaning: 'cleaning safai bathroom kitchen sofa सफाई बाथरूम',
   painter: 'painter paint putty rang पेंटर पेंट पुट्टी',
   'pest-control': 'pest cockroach termite deemak machhar कीट दीमक कॉकरोच मच्छर',
+  'bike-car-repair': 'mechanic puncture servicing garage मैकेनिक पंचर सर्विसिंग गैराज',
+  beautician:
+    'beautician parlour parlor facial threading mehndi mehandi makeup ब्यूटीशियन पार्लर फेशियल थ्रेडिंग मेहंदी मेकअप',
+  laundry: 'laundry dhobi dhulai dryclean लॉन्ड्री धोबी धुलाई',
+  photographer: 'photographer photography video फोटोग्राफर फोटोग्राफी वीडियो',
 };
 
 /** The same for each product category. Only words that clearly mean buying that product. */
@@ -216,6 +228,8 @@ export const SHOP_WORDS: Record<string, string> = {
   puja: 'puja pooja agarbatti diya पूजा अगरबत्ती दीया',
   sports: 'cricket bat football badminton क्रिकेट बैट फुटबॉल बैडमिंटन',
   hardware: 'hardware tools cement paint pipe हार्डवेयर औजार सीमेंट पेंट पाइप',
+  garden: 'plant plants seeds beej gamla khad पौधे बीज गमला खाद',
+  jewellery: 'jewellery jewelry watch ghadi bangles earrings गहने घड़ी चूड़ी झुमके',
 };
 
 const words = (s: string) =>

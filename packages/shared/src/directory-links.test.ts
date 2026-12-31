@@ -20,6 +20,9 @@ test('every link goes to a product or service page that exists', () => {
 test('typed words find the right pages in English and Hindi', () => {
   assert.deepEqual(siteLinks({ q: 'Plumber near me' }).services, ['plumber']);
   assert.deepEqual(siteLinks({ q: 'बिजली मिस्त्री' }).services, ['electrician']);
+  assert.deepEqual(siteLinks({ q: 'bike puncture' }).services, ['bike-car-repair']);
+  assert.deepEqual(siteLinks({ q: 'मेहंदी' }).services, ['beautician']);
+  assert.deepEqual(siteLinks({ q: 'beej' }).shop, ['garden']);
   assert.deepEqual(siteLinks({ q: 'atta' }).shop, ['grocery']);
   assert.deepEqual(siteLinks({ q: 'सब्ज़ी' }).shop, ['fruits-vegetables']);
   assert.deepEqual(siteLinks({ q: 'सब्जी' }).shop, ['fruits-vegetables']); // without the dot

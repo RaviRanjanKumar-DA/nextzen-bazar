@@ -14,6 +14,8 @@ import {
   adminBookingUpdateSchema,
   bookingListSchema,
   categoryInputSchema,
+  photoDecisionSchema,
+  type PhotoDecision,
   providerDecisionSchema,
   serviceInputSchema,
   serviceSettingsSchema,
@@ -25,12 +27,16 @@ import {
   type ServiceData,
   type ServiceSettings,
 } from '@nextzen/shared';
+import { z } from 'zod';
 import { CurrentUser, RequirePermissions, type RequestUser } from '../access/decorators';
 import { ZodPipe } from '../common/zod.pipe';
-import { vendorListQuery, type VendorListQuery } from '../shop/admin-shop.controller';
+import { vendorListQuery } from '../shop/admin-shop.controller';
 import { BookingsService } from './bookings.service';
 import { ProvidersService } from './providers.service';
 import { ServiceCatalogService } from './service-catalog.service';
+
+/** `photo=1`: only those with a photo that waits for our check. */
+const workerListQuery = vendorListQuery.extend({ photo: z.literal('1').optional() });
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -44,7 +50,7 @@ export class AdminServicesController {
 
   @Get('providers')
   @RequirePermissions('kyc.approve')
-  providerList(@Query(new ZodPipe(vendorListQuery)) q: VendorListQuery) {
+  providerList(@Query(new ZodPipe(workerListQuery)) q: z.output<typeof workerListQuery>) {
     return this.providers.adminList(q);
   }
 
@@ -58,6 +64,17 @@ export class AdminServicesController {
     @Body(new ZodPipe(providerDecisionSchema)) b: ProviderDecision,
   ) {
     return this.providers.decide(u.id, id, b);
+  }
+
+  @Post('providers/:id/photo')
+  @HttpCode(200)
+  @RequirePermissions('kyc.approve')
+  @ApiOperation({ summary: 'The photo shows the same person as the ID, or ask for another one' })
+  photo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(photoDecisionSchema)) b: PhotoDecision,
+  ) {
+    return this.providers.decidePhoto(id, b);
   }
 
   @Put('providers/:id/skills')

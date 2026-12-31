@@ -38,6 +38,7 @@ test('browser session never contains the refresh token', () => {
       roles: [],
       twoFactorEnabled: false,
       hasPassword: false,
+      whatsappAlerts: true,
     },
     isNewUser: true,
   });

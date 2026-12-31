@@ -11,6 +11,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n-provider';
+import { WorkerPhoto } from '@/components/services/worker-photo';
 import { RateForm } from '@/components/rate-form';
 import { useSession } from '@/components/session-provider';
 import { BookingChip, BookingItems, bookingReason, slotLabel } from '@/components/services/bits';
@@ -116,7 +117,8 @@ export function BookingDetail({ id }: { id: string }) {
       {b.status === 'requested' && <p className="text-text-muted">{t('bookings.requestedText')}</p>}
       {w && b.status !== 'cancelled' && (
         <Card className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          {w.photoId && <WorkerPhoto id={w.photoId} name={w.name} />}
+          <div className="flex-1">
             <h2 className="text-sm text-text-muted">{t('bookings.yourWorker')}</h2>
             <p className="flex items-center gap-2 text-lg font-bold">
               {w.name} <Rating t={t} value={w.rating} count={w.ratingCount} />

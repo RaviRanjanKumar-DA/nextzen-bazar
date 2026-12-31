@@ -1,36 +1,20 @@
-import { isStaff, SUPPORT_PHONE, telLink, type SiteInfo } from '@nextzen/shared';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AppState, Linking, Text, View } from 'react-native';
+import { isStaff, SUPPORT_PHONE, telLink } from '@nextzen/shared';
+import type { ReactNode } from 'react';
+import { Linking, Text, View } from 'react-native';
 import { useI18n } from './i18n';
 import { formatPhone } from './lib/format';
 import { useSession } from './session';
+import { useSite } from './site';
 import { useTheme } from './theme';
 import { Button, Card, Txt } from './ui';
 
-/**
- * Checks /site on start and whenever the app comes back to the foreground. During
- * maintenance, customers see the admin's message; staff use the app as usual.
- */
+/** During maintenance, customers see the admin's message; staff use the app as usual. */
 export function MaintenanceGate({ children }: { children: ReactNode }) {
   const { t, locale } = useI18n();
   const { c } = useTheme();
-  const { api, user } = useSession();
-  const [m, setM] = useState<SiteInfo['maintenance'] | null>(null);
-
-  const check = useCallback(
-    () =>
-      api
-        .get<SiteInfo>('/site', { auth: false })
-        .then((s) => setM(s.maintenance))
-        .catch(() => undefined), // offline: let the app handle it
-    [api],
-  );
-  useEffect(() => {
-    void check();
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && void check());
-    return () => sub.remove();
-  }, [check]);
-
+  const { user } = useSession();
+  const { site, refresh } = useSite();
+  const m = site?.maintenance;
   if (!m?.enabled || isStaff(user?.roles ?? [])) return children;
   const phone = `+91${SUPPORT_PHONE}`;
   return (
@@ -45,7 +29,7 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
         <Text style={{ color: c.textMuted, fontSize: 16, lineHeight: 24, textAlign: 'center' }}>
           {m.message[locale]}
         </Text>
-        <Button title={t('maint.retry')} variant="outline" onPress={() => void check()} />
+        <Button title={t('maint.retry')} variant="outline" onPress={() => void refresh()} />
         <Button
           title={t('maint.callUs', { phone: formatPhone(phone) })}
           variant="link"

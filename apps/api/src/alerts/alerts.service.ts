@@ -18,6 +18,7 @@ import webpush from 'web-push';
 import { decryptSecret, encryptSecret } from '../common/crypto';
 import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { PUSH_SENDER, type PushKeys, type PushSender, type PushTarget } from './push';
 
 type Tx = Prisma.TransactionClient;
@@ -45,6 +46,7 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
     @Inject(ENV) private readonly env: Env,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   onModuleInit(): void {
@@ -257,6 +259,9 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
       };
       for (let i = 0; i < jobs.length; i += 20) await Promise.all(jobs.slice(i, i + 20).map(one));
     }
+    await this.whatsapp.sendAlerts(
+      alerts.map((a) => ({ userId: a.userId, event: a.event, vars: (a.data as Data).vars })),
+    );
     return batch.length === size;
   }
 

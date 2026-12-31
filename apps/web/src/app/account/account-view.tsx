@@ -12,6 +12,7 @@ import { formatPhone } from '@/lib/auth-utils';
 import { DevicesCard } from './devices-card';
 import { PasswordCard } from './password-card';
 import { ProfileForm } from './profile-form';
+import { WhatsappCard } from './whatsapp-card';
 import { TwoFactorCard } from './two-factor-card';
 
 export function AccountView() {
@@ -106,6 +107,7 @@ export function AccountView() {
         <>
           {isStaff(me.roles) && <PasswordCard me={me} onChange={() => void load()} />}
           <TwoFactorCard me={me} onChange={() => void load()} />
+          <WhatsappCard me={me} onChange={setMe} />
           <DevicesCard />
         </>
       )}

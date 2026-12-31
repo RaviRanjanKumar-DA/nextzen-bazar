@@ -1,3 +1,4 @@
+import type { LoginBy } from './whatsapp.js';
 import { z } from 'zod';
 import { normalizeIndianMobile, phoneSchema } from './auth.js';
 import { supportHoursSchema, type LegalSettings } from './business.js';
@@ -113,6 +114,7 @@ export interface SiteInfo {
   maintenance: MaintenanceSettings;
   legal: LegalSettings;
   cities: CityModules[]; // live cities and the modules switched on there
+  loginBy: LoginBy;
 }
 
 /** Links for "Chat on WhatsApp" and "Call us". */

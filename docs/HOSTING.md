@@ -47,14 +47,19 @@ Passwords are typed only on the server, never in a chat.
 
 `setting.sh` asks for each value hidden, checks it, and restarts the API.
 
-- **Login codes by SMS** (customers cannot log in without this). Needs an MSG91 account and a DLT
-  approved template with `##OTP##`:
+- **Login codes on WhatsApp** (customers cannot log in without codes). On the website: Admin >
+  WhatsApp. Paste the two numbers and the token from Meta, press _Send the missing texts_, and wait
+  until the login code is approved. Codes and order news then start by themselves; nothing to change
+  on the server or in Vercel. Meta needs a business account, a phone number that is **not** used in
+  the normal WhatsApp app, and a payment method (about 12 paise per message, December 2026).
+- **Login codes by SMS**, instead of or besides WhatsApp (used while WhatsApp is not connected).
+  Needs an MSG91 account and a DLT approved template with `##OTP##`:
 
   ```bash
   bash ~/nextzen-api/setting.sh MSG91_AUTH_KEY MSG91_OTP_TEMPLATE_ID SMS_PROVIDER
   ```
 
-  The last value is `msg91`. Also set `SMS_PROVIDER` to `msg91` in Vercel and redeploy.
+  The last value is `msg91`.
 
 - **Online payment**: `RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET PAYMENT_PROVIDER`
   (last value `razorpay`).
