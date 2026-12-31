@@ -60,7 +60,7 @@ export function ListingDetail({
             </a>
           )}
           <a
-            href={directionsUrl(l)}
+            href={directionsUrl(l, l.city.nameEn)}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonVariants({ variant: 'outline' })}
@@ -79,9 +79,11 @@ export function ListingDetail({
           )}
         </div>
         <p className="text-sm text-text-muted">
-          {l.source.dataset === 'osm'
-            ? t('directory.sourceOsm')
-            : t('directory.source', { provider: providerName(l.source.provider) })}
+          {l.source.dataset === 'owner'
+            ? t('directory.ownerSource')
+            : l.source.dataset === 'osm'
+              ? t('directory.sourceOsm')
+              : t('directory.source', { provider: providerName(l.source.provider) })}
           {l.source.updatedAt &&
             ` · ${t('directory.sourceUpdated', { date: formatDateIST(l.source.updatedAt, locale) })}`}
           <a
@@ -100,7 +102,7 @@ export function ListingDetail({
           </a>
         </p>
       </Card>
-      <Attribution locale={locale} />
+      {l.source.dataset !== 'owner' && <Attribution locale={locale} />}
     </div>
   );
 }

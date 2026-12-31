@@ -42,7 +42,7 @@ export function ListingCard({
           </a>
         )}
         <a
-          href={directionsUrl(item)}
+          href={directionsUrl(item, city)}
           target="_blank"
           rel="noopener noreferrer"
           className={buttonVariants({ size: 'sm', variant: 'outline' })}

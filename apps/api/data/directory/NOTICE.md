@@ -23,7 +23,8 @@ duplicates and unclear records removed. Nothing was added: a missing phone or ad
 Google Maps data is not used, because Google's terms do not allow copying it.
 
 - `published`: source confidence 0.5 or more. `review`: 0.3 to 0.5, stored but never shown.
-- To take a listing down, set its `status` to `hidden` in the database. Later imports keep it hidden.
+- To take a listing down, hide it in Admin → City listings. Later imports keep it hidden.
+- Listings added by owners (`source` = `owner`) live only in the database; imports never touch them.
 
 **Update the data:** `pip install pyarrow`, then
 `python scripts/directory/build_overture.py --release <release>`,

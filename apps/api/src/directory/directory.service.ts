@@ -16,7 +16,7 @@ import { searchTokens } from './search-text';
 
 type Row = DirectoryListing & { category: DirectoryCategory };
 
-const categoryInfo = (c: DirectoryCategory): DirectoryCategoryInfo => ({
+export const categoryInfo = (c: DirectoryCategory): DirectoryCategoryInfo => ({
   slug: c.slug,
   group: c.group as DirectoryGroup,
   module: c.module,
@@ -25,7 +25,7 @@ const categoryInfo = (c: DirectoryCategory): DirectoryCategoryInfo => ({
   nameHi: c.nameHi,
 });
 
-const item = (r: Row, distanceKm: number | null = null): DirectoryItem => ({
+export const item = (r: Row, distanceKm: number | null = null): DirectoryItem => ({
   id: r.id,
   name: r.name,
   category: categoryInfo(r.category),
@@ -34,8 +34,8 @@ const item = (r: Row, distanceKm: number | null = null): DirectoryItem => ({
   areaHi: r.areaHi,
   pincode: r.pincode,
   phone: r.phone,
-  lat: Number(r.lat),
-  lng: Number(r.lng),
+  lat: r.lat === null ? null : Number(r.lat),
+  lng: r.lng === null ? null : Number(r.lng),
   distanceKm,
 });
 
@@ -150,7 +150,7 @@ export class DirectoryService {
           ' + ',
         )})`
       : Prisma.sql`0`;
-    const order = near ? Prisma.sql`distance` : Prisma.sql`relevance DESC`;
+    const order = near ? Prisma.sql`distance ASC NULLS LAST` : Prisma.sql`relevance DESC`;
     const rows = await this.prisma.$queryRaw<
       { id: string; distance: number | null; total: number }[]
     >`
