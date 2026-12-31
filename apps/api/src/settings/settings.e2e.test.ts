@@ -114,22 +114,25 @@ test('maintenance: switch on/off with a message; shown in /site; customers block
 
 test('modules by city: city switch beats the all-cities default; /site shows live cities', async () => {
   const m = (await api.get('/admin/modules', owner)).body as unknown as AdminModules;
-  const patna = m.cities.find((c) => c.slug === 'patna')!;
-  assert.ok(patna.isActive);
+  const city = m.cities.find((c) => c.slug === 'bettiah')!;
+  assert.ok(city.isActive);
   let site = (await api.get('/site')).body as unknown as SiteInfo;
-  assert.deepEqual(site.cities.find((c) => c.slug === 'patna')?.modules, ['shop', 'home_services']);
+  assert.deepEqual(site.cities.find((c) => c.slug === 'bettiah')?.modules, [
+    'shop',
+    'home_services',
+  ]);
 
-  // Turn health on for Patna only.
+  // Turn health on for Bettiah only.
   const r = await api.put(
     '/admin/modules',
-    { module: 'health', cityId: patna.id, enabled: true },
+    { module: 'health', cityId: city.id, enabled: true },
     owner,
   );
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  // All-cities default for travel on → applies where the city has no own switch… Patna has one (off).
+  // All-cities default for travel on → applies where the city has no own switch… Bettiah has one (off).
   await api.put('/admin/modules', { module: 'travel', cityId: null, enabled: true }, owner);
   site = (await api.get('/site')).body as unknown as SiteInfo;
-  assert.deepEqual(site.cities.find((c) => c.slug === 'patna')?.modules, [
+  assert.deepEqual(site.cities.find((c) => c.slug === 'bettiah')?.modules, [
     'shop',
     'home_services',
     'health',
@@ -153,7 +156,7 @@ test('modules by city: city switch beats the all-cities default; /site shows liv
   // Clean up for other tests.
   await api.patch(`/admin/cities/${other.id}`, { isActive: false }, owner);
   await api.put('/admin/modules', { module: 'travel', cityId: null, enabled: false }, owner);
-  await api.put('/admin/modules', { module: 'health', cityId: patna.id, enabled: false }, owner);
+  await api.put('/admin/modules', { module: 'health', cityId: city.id, enabled: false }, owner);
 });
 
 test("dashboard: today's numbers and staff without 2-step", async () => {

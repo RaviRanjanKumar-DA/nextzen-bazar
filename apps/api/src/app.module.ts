@@ -10,6 +10,9 @@ import { AuthModule } from './auth/auth.module';
 import { AccessModule } from './access/access.module';
 import { AdminModule } from './admin/admin.module';
 import { SettingsModule } from './settings/settings.module';
+import { AddressesModule } from './addresses/addresses.module';
+import { FilesModule } from './files/files.module';
+import { ShopModule } from './shop/shop.module';
 
 const env = loadEnv();
 
@@ -43,6 +46,9 @@ const env = loadEnv();
     AuthModule,
     AdminModule,
     SettingsModule,
+    AddressesModule,
+    FilesModule,
+    ShopModule,
   ],
 })
 export class AppModule {}

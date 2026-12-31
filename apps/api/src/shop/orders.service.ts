@@ -1,0 +1,406 @@
+import { randomInt } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  canCustomerCancel,
+  OPEN_ORDER,
+  orderNumber,
+  VENDOR_NEXT,
+  type AdminOrderUpdate,
+  type CheckoutData,
+  type OrderListQuery,
+  type OrderStatus,
+  type OrderView,
+  type Paged,
+  type VendorOrderUpdate,
+} from '@nextzen/shared';
+import { AuditService } from '../audit/audit.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { CartService } from './cart.service';
+import { ShopSettingsService } from './shop-settings.service';
+
+type Tx = Prisma.TransactionClient;
+type Viewer = 'customer' | 'vendor' | 'staff';
+const MAX_CODE_MISSES = 5;
+
+const include = {
+  vendor: { select: { shopName: true, slug: true, phone: true } },
+  items: {
+    orderBy: { id: 'asc' },
+    include: {
+      variant: { select: { product: { select: { slug: true, status: true } } } },
+      review: { select: { rating: true } },
+    },
+  },
+  events: { orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.OrderInclude;
+type Row = Prisma.OrderGetPayload<{ include: typeof include }>;
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cart: CartService,
+    private readonly settings: ShopSettingsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  // ─── Checkout ───
+
+  /** One order per shop. Safe to retry: the same checkoutId returns the orders already made. */
+  async checkout(customerId: string, b: CheckoutData): Promise<OrderView[]> {
+    try {
+      await this.prisma.$transaction(
+        async (tx) => {
+          // A second tap waits here until the first is finished, then finds its orders.
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${b.checkoutId}, 0))`;
+          const made = await tx.order.count({ where: { customerId, checkoutId: b.checkoutId } });
+          if (!made) await this.placeOrders(tx, customerId, b);
+        },
+        { timeout: 15_000 },
+      );
+    } catch (e) {
+      // Someone else's checkoutId.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+        throw new ConflictException('Please open the checkout page again');
+      throw e;
+    }
+    return this.byCheckout(customerId, b.checkoutId);
+  }
+
+  private async placeOrders(tx: Tx, customerId: string, b: CheckoutData): Promise<void> {
+    const address = await tx.address.findFirst({
+      where: { id: b.addressId, userId: customerId, deletedAt: null },
+      include: { city: true },
+    });
+    if (!address?.city) throw new BadRequestException('Choose a delivery address');
+    const { quote, vendorIds, ownerIds } = await this.cart.price(b.items, address.city.slug, tx);
+    if (!quote.canOrder)
+      throw new ConflictException({
+        message: 'Some items in your cart changed. Please check your cart.',
+        details: { reason: 'cart_changed' },
+      });
+    if (quote.totalPaise !== b.expectedTotalPaise)
+      throw new ConflictException({
+        message: 'Prices changed. Please check the new total.',
+        details: { reason: 'price_changed', totalPaise: quote.totalPaise },
+      });
+    if (ownerIds.has(customerId))
+      throw new BadRequestException('You cannot order from your own shop');
+    if (!quote.cod.allowed)
+      throw new BadRequestException({
+        message: 'Cash on delivery is not available for this amount',
+        details: { reason: 'cod_not_allowed', maxPaise: quote.cod.maxPaise },
+      });
+
+    // Take the stock. Fixed order avoids deadlocks; the `gte` makes overselling impossible.
+    const lines = quote.shops.flatMap((s) => s.lines);
+    for (const l of [...lines].sort((x, y) => x.variantId.localeCompare(y.variantId))) {
+      const { count } = await tx.productVariant.updateMany({
+        where: { id: l.variantId, isActive: true, stock: { gte: l.qty } },
+        data: { stock: { decrement: l.qty } },
+      });
+      if (!count)
+        throw new ConflictException({
+          message: `${l.name} just went out of stock. Please check your cart.`,
+          details: { reason: 'cart_changed' },
+        });
+    }
+    const { commissionPercent } = await this.settings.get();
+    for (const s of quote.shops) {
+      await tx.order.create({
+        data: {
+          checkoutId: b.checkoutId,
+          customerId,
+          vendorId: vendorIds.get(s.shopSlug)!,
+          cityId: address.city.id,
+          paymentMethod: b.paymentMethod,
+          subtotalPaise: s.subtotalPaise,
+          deliveryPaise: s.deliveryPaise,
+          totalPaise: s.subtotalPaise + s.deliveryPaise,
+          commissionPaise: Math.round((s.subtotalPaise * commissionPercent) / 100),
+          shipName: address.name,
+          shipPhone: address.phone,
+          shipAddress: [
+            address.line1,
+            address.line2,
+            address.landmark && `Near ${address.landmark}`,
+            address.cityName,
+            address.state,
+          ]
+            .filter(Boolean)
+            .join(', '),
+          shipPincode: address.pincode,
+          note: b.note,
+          deliveryCode: String(randomInt(0, 10_000)).padStart(4, '0'),
+          items: {
+            create: s.lines.map((l) => ({
+              variantId: l.variantId,
+              name: l.name,
+              variantLabel: l.variantLabel,
+              imageFileId: l.imageId,
+              pricePaise: l.pricePaise,
+              mrpPaise: l.mrpPaise,
+              qty: l.qty,
+            })),
+          },
+          events: { create: { status: 'placed', actorId: customerId } },
+        },
+      });
+    }
+    await tx.cartItem.deleteMany({
+      where: { userId: customerId, variantId: { in: lines.map((l) => l.variantId) } },
+    });
+  }
+
+  private async byCheckout(customerId: string, checkoutId: string): Promise<OrderView[]> {
+    const rows = await this.prisma.order.findMany({
+      where: { customerId, checkoutId },
+      include,
+      orderBy: { number: 'asc' },
+    });
+    return rows.map((r) => this.view(r, 'customer'));
+  }
+
+  // ─── Reading ───
+
+  async list(where: Prisma.OrderWhereInput, q: OrderListQuery, as: Viewer) {
+    const digits = q.q?.replace(/\D/g, '') ?? '';
+    const full: Prisma.OrderWhereInput = {
+      ...where,
+      ...(q.status
+        ? { status: q.status }
+        : q.group === 'open'
+          ? { status: { in: [...OPEN_ORDER] } }
+          : q.group === 'done'
+            ? { status: { notIn: [...OPEN_ORDER] } }
+            : {}),
+      ...(q.q
+        ? {
+            OR: [
+              { shipName: { contains: q.q, mode: 'insensitive' } },
+              { vendor: { shopName: { contains: q.q, mode: 'insensitive' } } },
+              ...(digits.length >= 4 ? [{ shipPhone: { contains: digits } }] : []),
+              ...(digits && Number(digits) < 2 ** 31 ? [{ number: Number(digits) }] : []),
+            ],
+          }
+        : {}),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.order.count({ where: full }),
+      this.prisma.order.findMany({
+        where: full,
+        include,
+        // Shops work the oldest waiting order first.
+        orderBy: { createdAt: as === 'vendor' && q.group === 'open' ? 'asc' : 'desc' },
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+      }),
+    ]);
+    const page: Paged<OrderView> = {
+      items: rows.map((r) => this.view(r, as)),
+      total,
+      page: q.page,
+      pageSize: q.pageSize,
+    };
+    return page;
+  }
+
+  async get(where: Prisma.OrderWhereInput, as: Viewer): Promise<OrderView> {
+    return this.view(await this.find(this.prisma, where), as);
+  }
+
+  private async find(db: Tx, where: Prisma.OrderWhereInput): Promise<Row> {
+    const row = await db.order.findFirst({ where, include });
+    if (!row) throw new NotFoundException('Order not found');
+    return row;
+  }
+
+  // ─── Changing status ───
+
+  async customerCancel(customerId: string, id: string, reason: string): Promise<OrderView> {
+    await this.prisma.$transaction(async (tx) => {
+      const o = await this.find(tx, { id, customerId });
+      if (!canCustomerCancel(o.status))
+        throw new ConflictException(
+          'This order is already packed or finished. Please call us for help.',
+        );
+      await this.move(tx, o, 'cancelled', customerId, reason);
+    });
+    return this.get({ id }, 'customer');
+  }
+
+  async vendorUpdate(
+    vendorId: string,
+    actorId: string,
+    id: string,
+    b: VendorOrderUpdate,
+  ): Promise<OrderView> {
+    const o = await this.find(this.prisma, { id, vendorId });
+    if (!VENDOR_NEXT[o.status].includes(b.status))
+      throw new ConflictException('This order has changed. Please refresh.');
+    if (b.status === 'delivered') await this.checkCode(o, b.code);
+    await this.prisma.$transaction((tx) =>
+      this.move(tx, o, b.status, actorId, b.status === 'rejected' ? b.reason : null),
+    );
+    return this.get({ id }, 'vendor');
+  }
+
+  /** Staff can close an order either way, always with a reason (kept in the audit log). */
+  async adminUpdate(actorId: string, id: string, b: AdminOrderUpdate): Promise<OrderView> {
+    await this.prisma.$transaction(async (tx) => {
+      const o = await this.find(tx, { id });
+      if (!OPEN_ORDER.includes(o.status))
+        throw new ConflictException('This order is already finished');
+      await this.move(tx, o, b.status, actorId, b.reason);
+      await this.audit.record(
+        {
+          action: `order.${b.status}`,
+          entityType: 'order',
+          entityId: id,
+          before: { status: o.status },
+          after: { status: b.status, reason: b.reason },
+        },
+        tx,
+      );
+    });
+    return this.get({ id }, 'staff');
+  }
+
+  /** Misses are counted outside the status change, so a wrong guess is never rolled back. */
+  private async checkCode(o: Row, code: string): Promise<void> {
+    // Claim a try first: parallel guesses cannot get past the limit.
+    const { count } = await this.prisma.order.updateMany({
+      where: { id: o.id, deliveryCodeMisses: { lt: MAX_CODE_MISSES } },
+      data: { deliveryCodeMisses: { increment: 1 } },
+    });
+    if (!count)
+      throw new BadRequestException('Too many wrong codes. Please call support to finish it.');
+    if (code !== o.deliveryCode)
+      throw new BadRequestException('Wrong delivery code. Ask the customer to read it again.');
+  }
+
+  private async move(
+    tx: Tx,
+    o: Row,
+    to: OrderStatus,
+    actorId: string,
+    reason: string | null,
+  ): Promise<void> {
+    const ended = to === 'cancelled' || to === 'rejected';
+    // Only from the status we looked at, so two people cannot both act on it.
+    const { count } = await tx.order.updateMany({
+      where: { id: o.id, status: o.status },
+      data: {
+        status: to,
+        statusReason: reason,
+        ...(to === 'delivered'
+          ? { deliveredAt: new Date(), paymentStatus: 'paid' as const } // cash was collected
+          : {}),
+        ...(ended ? { paymentStatus: 'void' as const, commissionPaise: 0 } : {}),
+      },
+    });
+    if (!count) throw new ConflictException('This order has changed. Please refresh.');
+    await tx.orderEvent.create({ data: { orderId: o.id, status: to, note: reason, actorId } });
+
+    const items = [...o.items].sort((a, b) => (a.variantId ?? '').localeCompare(b.variantId ?? ''));
+    for (const i of items) {
+      if (!i.variantId) continue;
+      if (ended)
+        await tx.productVariant.update({
+          where: { id: i.variantId },
+          data: { stock: { increment: i.qty } },
+        });
+      if (to === 'delivered')
+        await tx.product.updateMany({
+          where: { variants: { some: { id: i.variantId } } },
+          data: { soldCount: { increment: i.qty } },
+        });
+    }
+  }
+
+  // ─── Reviews ───
+
+  async review(
+    customerId: string,
+    orderId: string,
+    itemId: string,
+    b: { rating: number; comment?: string },
+  ): Promise<OrderView> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const item = await tx.orderItem.findFirst({
+          where: { id: itemId, orderId, order: { customerId, status: 'delivered' } },
+          include: { variant: { select: { productId: true } } },
+        });
+        if (!item?.variant)
+          throw new NotFoundException('You can review items after they are delivered');
+        const { productId } = item.variant;
+        await tx.productReview.create({
+          data: { ...b, productId, orderItemId: itemId, userId: customerId },
+        });
+        await tx.$executeRaw`
+          UPDATE products SET rating_sum = rating_sum + ${b.rating}, rating_count = rating_count + 1,
+            rating_avg_100 = round((rating_sum + ${b.rating}) * 100.0 / (rating_count + 1))
+          WHERE id = ${productId}::uuid`;
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')
+        throw new ConflictException('You have already reviewed this item');
+      throw e;
+    }
+    return this.get({ id: orderId, customerId }, 'customer');
+  }
+
+  private view(o: Row, as: Viewer): OrderView {
+    const open = OPEN_ORDER.includes(o.status);
+    // Shops do not need a customer's number and address once the order is finished.
+    const hide = as === 'vendor' && !open;
+    return {
+      id: o.id,
+      number: orderNumber(o.number),
+      status: o.status,
+      statusReason: o.statusReason,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      subtotalPaise: o.subtotalPaise,
+      deliveryPaise: o.deliveryPaise,
+      totalPaise: o.totalPaise,
+      createdAt: o.createdAt.toISOString(),
+      deliveredAt: o.deliveredAt?.toISOString() ?? null,
+      shopName: o.vendor.shopName,
+      shopSlug: o.vendor.slug,
+      shopPhone: as === 'staff' || (as === 'customer' && open) ? o.vendor.phone : null,
+      ship: {
+        name: o.shipName,
+        phone: hide ? `••••••${o.shipPhone.slice(-4)}` : o.shipPhone,
+        address: hide ? '' : o.shipAddress,
+        pincode: o.shipPincode,
+      },
+      note: o.note,
+      items: o.items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        variantLabel: i.variantLabel,
+        imageId: i.imageFileId,
+        pricePaise: i.pricePaise,
+        mrpPaise: i.mrpPaise,
+        qty: i.qty,
+        productSlug: i.variant?.product.status === 'active' ? i.variant.product.slug : null,
+        rating: i.review?.rating ?? null,
+      })),
+      events: o.events.map((e) => ({
+        status: e.status,
+        note: e.note,
+        createdAt: e.createdAt.toISOString(),
+      })),
+      deliveryCode: as === 'customer' && open ? o.deliveryCode : null,
+      commissionPaise: as === 'customer' ? null : o.commissionPaise,
+    };
+  }
+}

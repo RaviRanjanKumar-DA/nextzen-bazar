@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { SHOP_CATEGORIES } from '@nextzen/shared';
 import { hashPassword } from '../auth/password';
 import { loadEnv } from '../config/env';
 import {
@@ -60,19 +61,28 @@ export async function seed(
     });
   }
 
-  // Feature flags: global default off; Bihar pilot city gets its modules on.
+  // Feature flags: global default off; the launch cities get their modules on.
   // (Prisma can't upsert on a unique key containing NULL, so global rows use find-or-create.)
-  const pilotCity = await prisma.city.findUniqueOrThrow({ where: { slug: PILOT.city } });
+  const pilotCities = await prisma.city.findMany({ where: { slug: { in: PILOT.cities } } });
   for (const module of MODULE_KEYS) {
     const global = await prisma.featureFlag.findFirst({ where: { module, cityId: null } });
     if (!global)
       await prisma.featureFlag.create({ data: { module, cityId: null, enabled: false } });
-    await prisma.featureFlag.upsert({
-      where: { module_cityId: { module, cityId: pilotCity.id } },
-      update: {},
-      create: { module, cityId: pilotCity.id, enabled: PILOT.modules.includes(module) },
-    });
+    for (const { id: cityId } of pilotCities)
+      await prisma.featureFlag.upsert({
+        where: { module_cityId: { module, cityId } },
+        update: {},
+        create: { module, cityId, enabled: PILOT.modules.includes(module) },
+      });
   }
+
+  // Shop categories (names and order an admin has changed are kept)
+  for (const [i, c] of SHOP_CATEGORIES.entries())
+    await prisma.category.upsert({
+      where: { slug: c.slug },
+      update: {},
+      create: { ...c, sortOrder: (i + 1) * 10 },
+    });
 
   // Notification templates
   for (const t of TEMPLATES) {

@@ -73,18 +73,23 @@ test('seeded owner has super_admin + admin + customer roles and an empty wallet'
   assert.equal(user.identities[0]?.provider, 'phone');
 });
 
-test('Bihar pilot: Patna active with only shop + home_services on', async () => {
-  const patna = await prisma.city.findUniqueOrThrow({
-    where: { slug: 'patna' },
+test('launch: only Bettiah and Motihari live, with shop + home_services on', async () => {
+  const live = await prisma.city.findMany({
+    where: { isActive: true },
     include: { featureFlags: true },
+    orderBy: { slug: 'asc' },
   });
-  assert.equal(patna.isActive, true);
-  assert.equal(patna.nameHi, 'पटना');
-  const on = patna.featureFlags
-    .filter((f) => f.enabled)
-    .map((f) => f.module)
-    .sort();
-  assert.deepEqual(on, ['home_services', 'shop']);
+  assert.deepEqual(
+    live.map((c) => c.nameHi),
+    ['बेतिया', 'मोतिहारी'],
+  );
+  for (const city of live) {
+    const on = city.featureFlags
+      .filter((f) => f.enabled)
+      .map((f) => f.module)
+      .sort();
+    assert.deepEqual(on, ['home_services', 'shop']);
+  }
   assert.equal(await prisma.featureFlag.count({ where: { cityId: null, enabled: true } }), 0);
 });
 
