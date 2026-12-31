@@ -8,6 +8,7 @@ import { AddShopLink, Attribution } from './attribution';
 import { ListingCard } from './listing-card';
 import { NearMe } from './near-me';
 import { DirectorySearchForm } from './search-form';
+import { SiteLinks } from './site-links';
 
 /** A city's directory: search on top, then either the categories or the results. */
 export function CityDirectory({
@@ -65,6 +66,7 @@ export function CityDirectory({
         />
         <NearMe city={summary.slug} search={search} />
       </Card>
+      <SiteLinks city={summary.slug} search={search} locale={locale} />
       {results ? (
         <Results summary={summary} search={search} results={results} locale={locale} />
       ) : (
