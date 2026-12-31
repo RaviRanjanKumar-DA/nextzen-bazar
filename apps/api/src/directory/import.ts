@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
+import { DIRECTORY_LINKS } from '@nextzen/shared';
 import { loadEnv } from '../config/env';
 import { searchText } from './search-text';
 
@@ -49,7 +50,11 @@ interface CityFile {
  * the source are deleted, and anything staff decided (hidden, or approved from review) stays.
  */
 export async function importDirectory(prisma: PrismaClient): Promise<Record<string, number>> {
-  const categories = read<CategoryRow[]>('categories.json');
+  // What a kind of place sells or does is searchable too: "atta" finds grocery shops.
+  const categories = read<CategoryRow[]>('categories.json').map((c) => {
+    const l = DIRECTORY_LINKS[c.slug];
+    return l ? { ...c, keywords: `${c.keywords} ${l.offersEn} ${l.offersHi}` } : c;
+  });
   const ids = new Map<string, string>();
   for (const [sortOrder, c] of categories.entries()) {
     const data = { ...c, sortOrder };
