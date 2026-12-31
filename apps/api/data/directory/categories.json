@@ -1,0 +1,371 @@
+[
+  {
+    "slug": "grocery",
+    "group": "shop",
+    "module": "shop",
+    "icon": "🛒",
+    "nameEn": "Grocery & general stores",
+    "nameHi": "किराना और जनरल स्टोर",
+    "keywords": "kirana ration grocery general store supermarket mart sabji vegetable milk dairy parchun किराना राशन सब्जी दूध परचून"
+  },
+  {
+    "slug": "medical-shops",
+    "group": "health",
+    "module": "health",
+    "icon": "💊",
+    "nameEn": "Medical shops",
+    "nameHi": "दवा की दुकान",
+    "keywords": "medicine medical store pharmacy chemist drug dawa dawai dawakhana दवा दवाई मेडिकल केमिस्ट"
+  },
+  {
+    "slug": "doctors",
+    "group": "health",
+    "module": "health",
+    "icon": "🩺",
+    "nameEn": "Doctors & clinics",
+    "nameHi": "डॉक्टर और क्लिनिक",
+    "keywords": "doctor dr clinic physician specialist homeopathy ayurveda physiotherapy daktar डॉक्टर डाक्टर क्लिनिक होम्योपैथी"
+  },
+  {
+    "slug": "hospitals",
+    "group": "health",
+    "module": "health",
+    "icon": "🏥",
+    "nameEn": "Hospitals & nursing homes",
+    "nameHi": "अस्पताल और नर्सिंग होम",
+    "keywords": "hospital nursing home aspatal emergency ambulance blood bank अस्पताल हॉस्पिटल नर्सिंग एम्बुलेंस"
+  },
+  {
+    "slug": "dentists",
+    "group": "health",
+    "module": "health",
+    "icon": "🦷",
+    "nameEn": "Dentists",
+    "nameHi": "दाँतों के डॉक्टर",
+    "keywords": "dentist dental teeth daant दांत दाँत डेंटल"
+  },
+  {
+    "slug": "eye-care",
+    "group": "health",
+    "module": "health",
+    "icon": "👓",
+    "nameEn": "Eye care & opticians",
+    "nameHi": "आँख और चश्मा",
+    "keywords": "eye optical optician glasses spectacles lens chashma netralaya आंख आँख चश्मा नेत्रालय"
+  },
+  {
+    "slug": "labs",
+    "group": "health",
+    "module": "health",
+    "icon": "🔬",
+    "nameEn": "Labs & diagnostics",
+    "nameHi": "जाँच और लैब",
+    "keywords": "pathology lab test diagnostic x-ray ultrasound ct scan mri blood test jaanch जांच जाँच लैब पैथोलॉजी"
+  },
+  {
+    "slug": "transport",
+    "group": "travel",
+    "module": "travel",
+    "icon": "🚌",
+    "nameEn": "Buses, trains & transport",
+    "nameHi": "बस, ट्रेन और ट्रांसपोर्ट",
+    "keywords": "bus stand station train railway transport courier cargo truck logistics बस स्टैंड ट्रेन रेलवे स्टेशन ट्रांसपोर्ट कूरियर"
+  },
+  {
+    "slug": "travel-taxi",
+    "group": "travel",
+    "module": "travel",
+    "icon": "🚕",
+    "nameEn": "Travel agents, taxi & rentals",
+    "nameHi": "ट्रैवल एजेंट, टैक्सी और किराये की गाड़ी",
+    "keywords": "travels tour taxi cab car rental ticket booking flight gadi ट्रैवल टैक्सी गाड़ी टिकट"
+  },
+  {
+    "slug": "hotels",
+    "group": "travel",
+    "module": "travel",
+    "icon": "🏨",
+    "nameEn": "Hotels, lodges & halls",
+    "nameHi": "होटल, लॉज और विवाह भवन",
+    "keywords": "hotel lodge guest house resort hostel room marriage hall vivah bhawan dharamshala होटल लॉज विवाह भवन धर्मशाला"
+  },
+  {
+    "slug": "restaurants",
+    "group": "food",
+    "module": null,
+    "icon": "🍽️",
+    "nameEn": "Restaurants & cafes",
+    "nameHi": "रेस्टोरेंट और कैफ़े",
+    "keywords": "restaurant food dhaba cafe pizza biryani khana tea fast food रेस्टोरेंट खाना ढाबा कैफे चाय"
+  },
+  {
+    "slug": "sweets-bakery",
+    "group": "food",
+    "module": "shop",
+    "icon": "🍰",
+    "nameEn": "Sweets & bakery",
+    "nameHi": "मिठाई और बेकरी",
+    "keywords": "sweets mithai cake bakery ice cream मिठाई केक बेकरी आइसक्रीम"
+  },
+  {
+    "slug": "clothing",
+    "group": "shop",
+    "module": "shop",
+    "icon": "👕",
+    "nameEn": "Clothes & fashion",
+    "nameHi": "कपड़े और फ़ैशन",
+    "keywords": "clothes garments saree readymade kapda cloth fashion bangles कपड़ा कपड़े साड़ी गारमेंट्स"
+  },
+  {
+    "slug": "footwear",
+    "group": "shop",
+    "module": "shop",
+    "icon": "👟",
+    "nameEn": "Shoes & bags",
+    "nameHi": "जूते और बैग",
+    "keywords": "shoes footwear chappal sandal bag luggage joota जूता जूते चप्पल बैग"
+  },
+  {
+    "slug": "jewellery",
+    "group": "shop",
+    "module": "shop",
+    "icon": "💍",
+    "nameEn": "Jewellery & watches",
+    "nameHi": "गहने और घड़ियाँ",
+    "keywords": "jewellers jewelry gold silver sona chandi watch ज्वेलर्स सोना चांदी गहने घड़ी"
+  },
+  {
+    "slug": "mobiles",
+    "group": "shop",
+    "module": "shop",
+    "icon": "📱",
+    "nameEn": "Mobile shops & repair",
+    "nameHi": "मोबाइल की दुकान और रिपेयर",
+    "keywords": "mobile phone smartphone recharge repair मोबाइल फोन रिचार्ज"
+  },
+  {
+    "slug": "electronics",
+    "group": "shop",
+    "module": "shop",
+    "icon": "🔌",
+    "nameEn": "Electronics & computers",
+    "nameHi": "इलेक्ट्रॉनिक्स और कंप्यूटर",
+    "keywords": "electronics tv fridge ac computer laptop battery inverter electrical बिजली टीवी फ्रिज कंप्यूटर बैटरी इन्वर्टर"
+  },
+  {
+    "slug": "furniture-home",
+    "group": "shop",
+    "module": "shop",
+    "icon": "🛋️",
+    "nameEn": "Furniture & home",
+    "nameHi": "फ़र्नीचर और घर का सामान",
+    "keywords": "furniture mattress kitchen utensils bartan curtain फर्नीचर गद्दा बर्तन"
+  },
+  {
+    "slug": "hardware-building",
+    "group": "shop",
+    "module": "shop",
+    "icon": "🧱",
+    "nameEn": "Hardware & building material",
+    "nameHi": "हार्डवेयर और निर्माण सामग्री",
+    "keywords": "hardware cement paint tiles marble steel sariya plywood sanitary bricks सीमेंट पेंट टाइल्स मार्बल सरिया ईंट"
+  },
+  {
+    "slug": "books-stationery",
+    "group": "shop",
+    "module": "shop",
+    "icon": "📚",
+    "nameEn": "Books & stationery",
+    "nameHi": "किताबें और स्टेशनरी",
+    "keywords": "book stationery copy pen kitab pustak किताब पुस्तक स्टेशनरी"
+  },
+  {
+    "slug": "malls-stores",
+    "group": "shop",
+    "module": "shop",
+    "icon": "🏬",
+    "nameEn": "Malls & other shops",
+    "nameHi": "मॉल और अन्य दुकानें",
+    "keywords": "mall shopping complex market store gift toys sports bazaar मॉल बाज़ार बाजार गिफ्ट खिलौने"
+  },
+  {
+    "slug": "agriculture-garden",
+    "group": "shop",
+    "module": "garden",
+    "icon": "🌿",
+    "nameEn": "Farming, plants & pets",
+    "nameHi": "खेती, पौधे और पालतू पशु",
+    "keywords": "nursery plants seeds fertilizer tractor khad beej krishi pet नर्सरी पौधे बीज खाद कृषि ट्रैक्टर"
+  },
+  {
+    "slug": "vehicle-showrooms",
+    "group": "vehicles",
+    "module": null,
+    "icon": "🚗",
+    "nameEn": "Car & bike showrooms",
+    "nameHi": "कार और बाइक शोरूम",
+    "keywords": "car bike motorcycle scooter showroom dealer tractor e-rickshaw gadi कार बाइक मोटरसाइकिल शोरूम गाड़ी"
+  },
+  {
+    "slug": "vehicle-repair",
+    "group": "vehicles",
+    "module": "home_services",
+    "icon": "🔧",
+    "nameEn": "Vehicle repair & parts",
+    "nameHi": "गाड़ी रिपेयर और पार्ट्स",
+    "keywords": "garage mechanic bike repair car service tyre spare parts washing गैरेज मैकेनिक टायर रिपेयर"
+  },
+  {
+    "slug": "petrol-pumps",
+    "group": "vehicles",
+    "module": null,
+    "icon": "⛽",
+    "nameEn": "Petrol pumps",
+    "nameHi": "पेट्रोल पंप",
+    "keywords": "petrol diesel cng fuel pump ev charging पेट्रोल डीजल पंप"
+  },
+  {
+    "slug": "home-services",
+    "group": "services",
+    "module": "home_services",
+    "icon": "🛠️",
+    "nameEn": "Home services & laundry",
+    "nameHi": "घर की सेवाएँ और लॉन्ड्री",
+    "keywords": "contractor dry cleaning laundry interior architect civil engineer naksha लॉन्ड्री ड्राई क्लीन इंटीरियर नक्शा"
+  },
+  {
+    "slug": "gas-agencies",
+    "group": "services",
+    "module": null,
+    "icon": "🔥",
+    "nameEn": "Gas agencies",
+    "nameHi": "गैस एजेंसी",
+    "keywords": "lpg gas cylinder indane hp bharat gas गैस सिलेंडर इंडेन"
+  },
+  {
+    "slug": "beauty",
+    "group": "services",
+    "module": "home_services",
+    "icon": "💇",
+    "nameEn": "Salons & beauty parlours",
+    "nameHi": "सैलून और ब्यूटी पार्लर",
+    "keywords": "salon parlour parlor hair makeup spa barber cosmetics सैलून पार्लर मेकअप नाई"
+  },
+  {
+    "slug": "events-photo",
+    "group": "services",
+    "module": null,
+    "icon": "📸",
+    "nameEn": "Photo, events & wedding",
+    "nameHi": "फ़ोटो, इवेंट और शादी",
+    "keywords": "photographer studio video dj tent wedding event caterer फोटो स्टूडियो शादी टेंट कैटरर"
+  },
+  {
+    "slug": "printing-digital",
+    "group": "services",
+    "module": null,
+    "icon": "🖨️",
+    "nameEn": "Printing, cyber cafe & IT",
+    "nameHi": "प्रिंटिंग, साइबर कैफ़े और आईटी",
+    "keywords": "print flex cyber cafe csc internet software website advertising news प्रिंटिंग साइबर कैफे वसुधा केंद्र"
+  },
+  {
+    "slug": "professional",
+    "group": "services",
+    "module": null,
+    "icon": "💼",
+    "nameEn": "Lawyers, CA & consultants",
+    "nameHi": "वकील, सीए और सलाहकार",
+    "keywords": "lawyer advocate ca accountant gst tax consultant job placement vakil वकील अधिवक्ता सीए"
+  },
+  {
+    "slug": "property",
+    "group": "services",
+    "module": "property",
+    "icon": "🏠",
+    "nameEn": "Property & builders",
+    "nameHi": "प्रॉपर्टी और बिल्डर",
+    "keywords": "real estate builder land plot flat property zameen जमीन प्लॉट मकान प्रॉपर्टी"
+  },
+  {
+    "slug": "gym-sports",
+    "group": "services",
+    "module": null,
+    "icon": "🏋️",
+    "nameEn": "Gym & sports",
+    "nameHi": "जिम और खेल",
+    "keywords": "gym fitness yoga dance karate stadium sports जिम योग खेल स्टेडियम"
+  },
+  {
+    "slug": "banks-atm",
+    "group": "money",
+    "module": null,
+    "icon": "🏦",
+    "nameEn": "Banks & ATMs",
+    "nameHi": "बैंक और एटीएम",
+    "keywords": "bank atm cash branch बैंक एटीएम"
+  },
+  {
+    "slug": "finance-insurance",
+    "group": "money",
+    "module": null,
+    "icon": "💰",
+    "nameEn": "Loans & insurance",
+    "nameHi": "लोन और बीमा",
+    "keywords": "loan insurance lic finance gold loan bima लोन बीमा फाइनेंस"
+  },
+  {
+    "slug": "schools",
+    "group": "education",
+    "module": null,
+    "icon": "🏫",
+    "nameEn": "Schools",
+    "nameHi": "स्कूल",
+    "keywords": "school vidyalaya play school cbse स्कूल विद्यालय"
+  },
+  {
+    "slug": "colleges",
+    "group": "education",
+    "module": null,
+    "icon": "🎓",
+    "nameEn": "Colleges & institutes",
+    "nameHi": "कॉलेज और संस्थान",
+    "keywords": "college university iti polytechnic b.ed institute कॉलेज विश्वविद्यालय"
+  },
+  {
+    "slug": "coaching",
+    "group": "education",
+    "module": null,
+    "icon": "✏️",
+    "nameEn": "Coaching & libraries",
+    "nameHi": "कोचिंग और लाइब्रेरी",
+    "keywords": "coaching classes tuition computer course library कोचिंग ट्यूशन लाइब्रेरी"
+  },
+  {
+    "slug": "government",
+    "group": "public",
+    "module": "govt",
+    "icon": "🏛️",
+    "nameEn": "Government, police & post",
+    "nameHi": "सरकारी दफ़्तर, पुलिस और डाक",
+    "keywords": "government office police station thana post office court block aadhar सरकारी थाना पुलिस डाकघर कोर्ट आधार"
+  },
+  {
+    "slug": "worship",
+    "group": "public",
+    "module": null,
+    "icon": "🛕",
+    "nameEn": "Temples, mosques & churches",
+    "nameHi": "मंदिर, मस्जिद और चर्च",
+    "keywords": "temple mandir masjid mosque church gurudwara मंदिर मस्जिद चर्च गुरुद्वारा"
+  },
+  {
+    "slug": "places",
+    "group": "public",
+    "module": null,
+    "icon": "🌳",
+    "nameEn": "Parks, cinema & places to see",
+    "nameHi": "पार्क, सिनेमा और घूमने की जगह",
+    "keywords": "park cinema movie museum tourist picnic पार्क सिनेमा संग्रहालय घूमने"
+  }
+]

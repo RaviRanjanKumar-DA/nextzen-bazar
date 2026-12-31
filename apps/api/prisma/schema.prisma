@@ -342,6 +342,7 @@ model City {
   featureFlags FeatureFlag[]
   vendors      Vendor[]
   orders       Order[]
+  listings     DirectoryListing[]
 
   @@index([state])
   @@map("cities")
@@ -853,4 +854,64 @@ model OutboxEvent {
 
   @@index([status, availableAt])
   @@map("outbox_events")
+}
+
+// ───────────────────────── City directory ─────────────────────────
+
+/// published = public · review = source is not sure the place exists · hidden = removed by staff or on request.
+enum DirectoryStatus {
+  published
+  review
+  hidden
+}
+
+/// Public "find a shop or service" categories, loaded from data/directory/categories.json.
+model DirectoryCategory {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug      String  @unique @db.VarChar(40)
+  group     String  @db.VarChar(20) // shop, food, health, travel, vehicles, services, money, education, public
+  module    String? @db.VarChar(30) // matching business module, if any
+  nameEn    String  @map("name_en") @db.VarChar(80)
+  nameHi    String  @map("name_hi") @db.VarChar(80)
+  icon      String  @db.VarChar(16)
+  keywords  String  @default("") // Hindi / English / Hinglish words people search with
+  sortOrder Int     @default(0) @map("sort_order")
+
+  listings DirectoryListing[]
+
+  @@map("directory_categories")
+}
+
+/// A real shop, service or public place. Always keeps where the record came from.
+model DirectoryListing {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cityId          String          @map("city_id") @db.Uuid
+  categoryId      String          @map("category_id") @db.Uuid
+  name            String          @db.VarChar(160)
+  address         String?         @db.VarChar(250)
+  areaEn          String?         @map("area_en") @db.VarChar(60)
+  areaHi          String?         @map("area_hi") @db.VarChar(60)
+  pincode         String?         @db.Char(6)
+  phone           String?         @db.VarChar(15)
+  website         String?         @db.VarChar(300)
+  lat             Decimal         @db.Decimal(9, 6)
+  lng             Decimal         @db.Decimal(9, 6)
+  status          DirectoryStatus @default(published)
+  confidence      Decimal         @db.Decimal(3, 2) // 0–1, how sure the source is that the place exists
+  source          String          @db.VarChar(30) // dataset we imported, e.g. "overture"
+  sourceId        String          @map("source_id") @db.VarChar(120)
+  provider        String          @db.VarChar(40) // who supplied it to that dataset, e.g. "meta"
+  license         String          @db.VarChar(40)
+  sourceUpdatedAt DateTime?       @map("source_updated_at") @db.Date
+  searchText      String          @map("search_text") // normalised; see directory/search-text.ts
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at")
+
+  city     City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  category DirectoryCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([source, sourceId])
+  @@index([cityId, status, categoryId])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("directory_listings")
 }

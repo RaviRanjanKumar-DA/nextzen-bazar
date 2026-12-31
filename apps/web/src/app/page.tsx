@@ -4,7 +4,8 @@ import { createTranslator } from '@nextzen/i18n';
 import { MODULES, SHOP_CATEGORIES, type ProductCard } from '@nextzen/shared';
 import { JsonLd } from '@/components/json-ld';
 import { ProductGrid } from '@/components/shop/product-grid';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { getCity } from '@/lib/city';
 import { getLocale } from '@/lib/locale';
 import { buildMetadata, serviceListJsonLd, webPageJsonLd } from '@/lib/seo';
@@ -113,6 +114,30 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="rounded-xl bg-surface-alt p-5 sm:p-8">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-2xl font-bold">{t('directory.heading', { city })}</h2>
+          <Link
+            href={`/city/${here.slug}`}
+            className="font-semibold whitespace-nowrap text-primary hover:underline"
+          >
+            {t('common.viewAll')}
+          </Link>
+        </div>
+        <p className="mt-1 text-text-muted">{t('directory.chooseIntro')}</p>
+        <form role="search" action={`/city/${here.slug}`} className="mt-4 flex gap-2">
+          <Input
+            type="search"
+            name="q"
+            maxLength={80}
+            aria-label={t('directory.searchLabel')}
+            placeholder={t('directory.placeholder')}
+            className="flex-1"
+          />
+          <Button type="submit">{t('common.search')}</Button>
+        </form>
       </section>
 
       {rail(t('home.popularIn', { city }), '/shop', popular?.items)}

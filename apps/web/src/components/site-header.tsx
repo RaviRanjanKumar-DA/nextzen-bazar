@@ -49,6 +49,9 @@ export function SiteHeader() {
           className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"
           aria-label={t('app.name')}
         >
+          <Link href="/city" className={cn(ghost, 'hidden lg:inline-flex')}>
+            {t('directory.title')}
+          </Link>
           <LanguageToggle />
           {isStaff && (
             <Link href="/admin" className={cn(ghost, 'hidden sm:inline-flex')}>

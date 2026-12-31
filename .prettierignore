@@ -5,3 +5,5 @@ dist
 .turbo
 coverage
 docs/overview.html
+apps/api/data/directory/bettiah.json
+apps/api/data/directory/motihari.json
