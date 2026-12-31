@@ -1,12 +1,14 @@
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
+  formatINR,
   orderNumber,
   type AdminRefund,
   type Paged,
   type PaymentSetup,
   type RefundListQuery,
 } from '@nextzen/shared';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PAYMENT_PROVIDER, RefusedError, type PaymentProvider } from './provider';
@@ -23,6 +25,7 @@ export class RefundsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertsService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider | null,
   ) {}
 
@@ -65,7 +68,7 @@ export class RefundsService {
           r.id,
           `${r.id}-${r.refusals}`,
         );
-        await this.finish(this.prisma, r.id, { providerRefundId: id });
+        await this.finish(r.id, id);
       } catch (e) {
         const error = (e as Error).message.slice(0, 255);
         this.log.warn(`refund ${r.id} attempt ${attempts}: ${error}`);
@@ -77,6 +80,7 @@ export class RefundsService {
             ...(attempts >= MAX_ATTEMPTS ? { status: 'failed' as const } : {}),
           },
         });
+        if (attempts >= MAX_ATTEMPTS) await this.tellStaff(r.id);
       }
     }
   }
@@ -86,23 +90,48 @@ export class RefundsService {
     void this.run().catch((e: unknown) => this.log.error(e));
   }
 
-  private async finish(
-    db: Tx,
-    id: string,
-    how: { providerRefundId?: string; reference?: string },
-  ): Promise<void> {
-    await db.refund.update({
+  private async finish(id: string, providerRefundId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.refund.update({
+        where: { id },
+        data: { providerRefundId, status: 'done', doneAt: new Date(), error: null },
+      });
+      await this.tellSent(tx, id);
+    });
+  }
+
+  private async tellSent(tx: Tx, id: string): Promise<void> {
+    const { order: o, amountPaise } = await tx.refund.findUniqueOrThrow({
       where: { id },
-      data: { ...how, status: 'done', doneAt: new Date(), error: null },
+      include: { order: { select: { id: true, number: true, customerId: true } } },
+    });
+    await this.alerts.add(tx, 'refund_sent', o.customerId, {
+      path: `/orders/${o.id}`,
+      vars: { ref: orderNumber(o.number), amount: formatINR(amountPaise) },
+    });
+  }
+
+  private async tellStaff(id: string): Promise<void> {
+    const r = await this.prisma.refund.findUniqueOrThrow({
+      where: { id },
+      include: { order: { select: { number: true } } },
+    });
+    const to = await this.alerts.staff(this.prisma, 'payouts.manage');
+    await this.alerts.add(this.prisma, 'staff_refund', to, {
+      path: '/admin/refunds',
+      vars: { ref: orderNumber(r.order.number), amount: formatINR(r.amountPaise) },
     });
   }
 
   /** The payment company can still fail a refund it had accepted. */
   async markFailed(providerRefundId: string): Promise<void> {
-    await this.prisma.refund.updateMany({
-      where: { providerRefundId },
+    const r = await this.prisma.refund.findUnique({ where: { providerRefundId } });
+    if (!r) return;
+    const { count } = await this.prisma.refund.updateMany({
+      where: { id: r.id, status: { not: 'failed' }, reference: null },
       data: { status: 'failed', doneAt: null, error: 'The bank did not accept the refund' },
     });
+    if (count) await this.tellStaff(r.id);
   }
 
   // ─── Staff ───
@@ -178,6 +207,7 @@ export class RefundsService {
         { action: 'refund.by_hand', entityType: 'refund', entityId: id, after: { reference } },
         tx,
       );
+      await this.tellSent(tx, id);
     });
     return { ok: true };
   }

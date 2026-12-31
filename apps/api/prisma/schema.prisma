@@ -208,7 +208,10 @@ model Device {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String   @map("user_id") @db.Uuid
   platform   String   @db.VarChar(16) // android | ios | web
-  pushToken  String?  @unique @map("push_token") @db.VarChar(512)
+  pushToken  String?  @unique @map("push_token") @db.VarChar(1024) // web: the push address
+  pushKeys   Json?    @map("push_keys")
+  locale     Locale   @default(hi)
+  sessionId  String?  @map("session_id") @db.Uuid // the login; no alerts once it has ended
   appVersion String?  @map("app_version") @db.VarChar(32)
   lastSeenAt DateTime @default(now()) @map("last_seen_at")
   createdAt  DateTime @default(now()) @map("created_at")

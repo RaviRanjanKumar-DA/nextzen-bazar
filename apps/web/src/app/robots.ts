@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         '/api/',
         '/cart',
         '/checkout',
+        '/alerts',
         '/orders',
         '/bookings',
         '/vendor',

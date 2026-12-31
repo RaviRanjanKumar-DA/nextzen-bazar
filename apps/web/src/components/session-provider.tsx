@@ -19,6 +19,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { BrowserSession } from '@/lib/auth-utils';
+import { forgetPush } from '@/lib/push';
 import { useI18n } from './i18n-provider';
 
 type Status = 'loading' | 'in' | 'out';
@@ -169,6 +170,7 @@ export function SessionProvider({
         setPermissions(me.permissions);
       },
       logout: async () => {
+        await forgetPush(api); // the next person here must not get these alerts
         await fetch('/api/session/logout', { method: 'POST' }).catch(() => undefined);
         tokens.clear();
         setUser(null);

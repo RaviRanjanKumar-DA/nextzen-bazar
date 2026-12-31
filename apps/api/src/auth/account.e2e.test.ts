@@ -76,7 +76,7 @@ test('devices: list, end one (works instantly), log out all others', async () =>
 
   // New-login alert went to the user.
   const alert = await prisma.notification.findFirst({
-    where: { userId: first.user.id, event: 'auth.new_login' },
+    where: { userId: first.user.id, event: 'new_login' },
   });
   assert.match(alert?.body ?? '', /Chrome on Android/);
 

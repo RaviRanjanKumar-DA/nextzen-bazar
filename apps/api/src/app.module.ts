@@ -11,6 +11,7 @@ import { AccessModule } from './access/access.module';
 import { AdminModule } from './admin/admin.module';
 import { SettingsModule } from './settings/settings.module';
 import { AddressesModule } from './addresses/addresses.module';
+import { AlertsModule } from './alerts/alerts.module';
 import { AccountsModule } from './accounts/accounts.module';
 import { FilesModule } from './files/files.module';
 import { ServicesModule } from './services/services.module';
@@ -45,6 +46,7 @@ const env = loadEnv();
     PrismaModule,
     RedisModule,
     AccessModule,
+    AlertsModule,
     HealthModule,
     AuthModule,
     AdminModule,

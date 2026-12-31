@@ -22,18 +22,19 @@ import {
   type VendorReturnUpdate,
 } from '@nextzen/shared';
 import { LedgerService } from '../accounts/ledger.service';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RefundsService } from '../payments/refunds.service';
 import { OrdersService } from './orders.service';
-import { returnInclude, returnView, type ReturnRow } from './return-view';
+import { returnInclude, returnView } from './return-view';
 import { ShopSettingsService } from './shop-settings.service';
 
 type Tx = Prisma.TransactionClient;
 const MAX_CODE_MISSES = 5;
 const jobInclude = {
   ...returnInclude,
-  order: { include: { vendor: { select: { shopName: true, phone: true } } } },
+  order: { include: { vendor: { select: { shopName: true, phone: true, userId: true } } } },
 } satisfies Prisma.ReturnRequestInclude;
 type JobRow = Prisma.ReturnRequestGetPayload<{ include: typeof jobInclude }>;
 const changed = () => new ConflictException('This return has changed. Please refresh.');
@@ -51,6 +52,7 @@ export class ReturnsService {
     private readonly settings: ShopSettingsService,
     private readonly audit: AuditService,
     private readonly refunds: RefundsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   // ─── Customer ───
@@ -59,6 +61,7 @@ export class ReturnsService {
     const o = await this.prisma.order.findFirst({
       where: { id: orderId, customerId },
       include: {
+        vendor: { select: { userId: true } },
         items: {
           include: {
             variant: {
@@ -89,18 +92,24 @@ export class ReturnsService {
     const [, discountPaise] = splitAmount(o.discountPaise, [o.returnedPaise, goodsPaise, left]);
     const delivery = left === 0 && b.reason !== 'changed_mind' ? o.deliveryPaise : 0;
     try {
-      await this.prisma.returnRequest.create({
-        data: {
-          orderId,
-          vendorId: o.vendorId,
-          reason: b.reason,
-          note: b.note,
-          goodsPaise,
-          discountPaise,
-          refundPaise: goodsPaise - discountPaise! + delivery,
-          code: String(randomInt(0, 10_000)).padStart(4, '0'),
-          items: { create: b.items.map((i) => ({ orderItemId: i.itemId, qty: i.qty })) },
-        },
+      await this.prisma.$transaction(async (tx) => {
+        await tx.returnRequest.create({
+          data: {
+            orderId,
+            vendorId: o.vendorId,
+            reason: b.reason,
+            note: b.note,
+            goodsPaise,
+            discountPaise,
+            refundPaise: goodsPaise - discountPaise! + delivery,
+            code: String(randomInt(0, 10_000)).padStart(4, '0'),
+            items: { create: b.items.map((i) => ({ orderItemId: i.itemId, qty: i.qty })) },
+          },
+        });
+        await this.alerts.add(tx, 'shop_return', o.vendor.userId, {
+          path: '/vendor/returns',
+          vars: { ref: orderNumber(o.number) },
+        });
       });
     } catch (e) {
       // The database allows one open return per order.
@@ -219,7 +228,7 @@ export class ReturnsService {
 
   private async move(
     tx: Tx,
-    r: ReturnRow,
+    r: JobRow,
     from: readonly ReturnStatus[],
     to: ReturnStatus,
     reason: string | null,
@@ -235,6 +244,11 @@ export class ReturnsService {
       },
     });
     if (!count) throw changed();
+    if (to !== 'requested' && to !== 'cancelled')
+      await this.alerts.add(tx, `return_${to}`, r.order.customerId, {
+        path: `/orders/${r.orderId}`,
+        vars: { ref: orderNumber(r.order.number) },
+      });
   }
 
   /** Items are back and the customer has the money. */

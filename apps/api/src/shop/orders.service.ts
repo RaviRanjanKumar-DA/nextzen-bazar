@@ -8,6 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   canCustomerCancel,
+  formatINR,
   OPEN_ORDER,
   orderNumber,
   PAY_MINUTES,
@@ -21,6 +22,7 @@ import {
   type Paged,
   type VendorOrderUpdate,
 } from '@nextzen/shared';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from '../accounts/ledger.service';
@@ -37,7 +39,7 @@ const MAX_CODE_MISSES = 5;
 const NOT_PAID = 'not_paid';
 
 const include = {
-  vendor: { select: { shopName: true, slug: true, phone: true } },
+  vendor: { select: { shopName: true, slug: true, phone: true, userId: true } },
   items: {
     orderBy: { id: 'asc' },
     include: {
@@ -67,6 +69,7 @@ export class OrdersService {
     private readonly coupons: CouponsService,
     private readonly ledger: LedgerService,
     private readonly refunds: RefundsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   // ─── Checkout ───
@@ -148,7 +151,8 @@ export class OrdersService {
     const { commissionPercent } = await this.settings.get();
     const status = online ? 'payment_pending' : 'placed';
     for (const s of quote.shops) {
-      await tx.order.create({
+      const made = await tx.order.create({
+        include: { vendor: { select: { userId: true } } },
         data: {
           checkoutId: b.checkoutId,
           customerId,
@@ -190,6 +194,7 @@ export class OrdersService {
           events: { create: { status, actorId: customerId } },
         },
       });
+      if (!online) await this.tellShop(tx, made);
     }
     if (online) {
       const payBy = new Date(Date.now() + PAY_MINUTES * 60_000);
@@ -417,6 +422,7 @@ export class OrdersService {
     if (!count) throw new ConflictException('This order has changed. Please refresh.');
     await tx.orderEvent.create({ data: { orderId: o.id, status: to, note: reason, actorId } });
 
+    await this.tell(tx, o, to, actorId, reason);
     if (ended && paidOnline) await this.payBack(tx, o);
     if (to === 'delivered') {
       // Cash: the shop has it. Online: we have it and owe it to the shop.
@@ -455,6 +461,38 @@ export class OrdersService {
           data: { soldCount: { increment: i.qty } },
         });
     }
+  }
+
+  private async tellShop(
+    tx: Tx,
+    o: { number: number; totalPaise: number; vendor: { userId: string } },
+  ): Promise<void> {
+    const vars = { ref: orderNumber(o.number), amount: formatINR(o.totalPaise) };
+    await this.alerts.add(tx, 'shop_order', o.vendor.userId, { path: '/vendor/orders', vars });
+  }
+
+  private async tell(tx: Tx, o: Row, to: OrderStatus, by: string | null, reason: string | null) {
+    if (to === 'placed') return this.tellShop(tx, o);
+    const vars = { ref: orderNumber(o.number) };
+    const event = {
+      accepted: 'order_accepted',
+      rejected: 'order_rejected',
+      out_for_delivery: 'order_out',
+      delivered: 'order_delivered',
+      cancelled: reason === NOT_PAID ? 'order_unpaid' : 'order_cancelled',
+      packed: null, // too little news for a phone
+      payment_pending: null,
+    } as const;
+    // Whoever pays online and gives up knows it; only a missed deadline is news.
+    const quiet = o.status === 'payment_pending' && reason !== NOT_PAID;
+    if (event[to] && !quiet)
+      await this.alerts.add(tx, event[to], o.customerId, { path: `/orders/${o.id}`, vars, by });
+    if (to === 'cancelled' && o.status !== 'payment_pending')
+      await this.alerts.add(tx, 'shop_order_cancelled', o.vendor.userId, {
+        path: '/vendor/orders',
+        vars,
+        by,
+      });
   }
 
   // ─── Reviews ───

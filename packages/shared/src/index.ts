@@ -11,3 +11,4 @@ export * from './directory.js';
 export * from './services.js';
 export * from './offers.js';
 export * from './payments.js';
+export * from './alerts.js';

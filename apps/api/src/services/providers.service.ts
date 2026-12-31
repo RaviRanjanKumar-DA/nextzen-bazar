@@ -15,6 +15,7 @@ import {
   type VendorStatus,
 } from '@nextzen/shared';
 import { AccessService } from '../access/access.service';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingsService } from './bookings.service';
@@ -60,6 +61,7 @@ export class ProvidersService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertsService,
     private readonly catalog: ServiceCatalogService,
     private readonly bookings: BookingsService,
   ) {}
@@ -115,6 +117,12 @@ export class ProvidersService {
         },
         tx,
       );
+      if (!old || old.status === 'rejected')
+        await this.alerts.add(tx, 'staff_worker', await this.alerts.staff(tx, 'kyc.approve'), {
+          path: '/admin/providers',
+          vars: { name: b.name },
+          by: userId,
+        });
     });
     return this.mine(userId);
   }
@@ -236,6 +244,7 @@ export class ProvidersService {
         },
         tx,
       );
+      await this.alerts.add(tx, `work_${d.status}`, p.userId, { path: '/provider' });
       return row;
     });
     await this.access.invalidate(p.userId);

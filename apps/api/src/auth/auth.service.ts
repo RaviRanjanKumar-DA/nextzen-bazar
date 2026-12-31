@@ -22,6 +22,7 @@ import {
 import type Redis from 'ioredis';
 import { REDIS } from '../redis/redis.module';
 import { hashPassword, verifyPassword } from './password';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GoogleVerifier } from './google.verifier';
@@ -41,6 +42,7 @@ export class AuthService {
     private readonly google: GoogleVerifier,
     private readonly twoFactor: TwoFactorService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertsService,
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
@@ -294,22 +296,10 @@ export class AuthService {
         },
       }),
     ]);
-    // New-login alert (in-app now; SMS/WhatsApp copies arrive with Steps 26–27).
     if (otherDevices > 0)
-      await this.prisma.notification.create({
-        data: {
-          userId: user.id,
-          channel: 'in_app',
-          event: 'auth.new_login',
-          title: 'New login to your account',
-          body: `New login from ${deviceName(client.userAgent)}. Not you? Log out other devices from Account → Security.`,
-          data: {
-            ip: client.ip?.slice(0, 45) ?? null,
-            userAgent: client.userAgent?.slice(0, 255) ?? null,
-          },
-          status: 'done',
-          sentAt: new Date(),
-        },
+      await this.alerts.add(this.prisma, 'new_login', user.id, {
+        path: '/account',
+        vars: { device: deviceName(client.userAgent) },
       });
     return { ...tokens, user: this.toAuthUser(user), isNewUser };
   }

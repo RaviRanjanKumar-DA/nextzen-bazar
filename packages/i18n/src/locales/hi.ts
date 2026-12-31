@@ -1,3 +1,4 @@
+import { alertsHi } from './alerts.hi.js';
 import { offersHi } from './offers.hi.js';
 import type { Messages } from '../types.js';
 import { servicesHi } from './services.hi.js';
@@ -5,6 +6,7 @@ import { shopHi } from './shop.hi.js';
 
 /** Hindi strings. Typed as Messages, so a missing or extra key is a compile error. */
 export const hi: Messages = {
+  ...alertsHi,
   ...offersHi,
   ...shopHi,
   ...servicesHi,

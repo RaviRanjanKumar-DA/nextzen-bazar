@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ADMIN_PERMISSIONS } from '@/lib/admin';
 import { cn } from '@/lib/utils';
 import { useCart } from './cart-provider';
+import { AlertBell } from './alerts/alert-bell';
 import { CityPicker } from './city-provider';
 import { useI18n } from './i18n-provider';
 import { LanguageToggle } from './language-toggle';
@@ -57,6 +58,7 @@ export function SiteHeader() {
             {t('directory.title')}
           </Link>
           <LanguageToggle />
+          <AlertBell />
           {isStaff && (
             <Link href="/admin" className={cn(ghost, 'hidden sm:inline-flex')}>
               {t('admin.admin')}
