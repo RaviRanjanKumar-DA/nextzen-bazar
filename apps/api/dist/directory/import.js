@@ -1,0 +1,120 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.importDirectory = importDirectory;
+const node_fs_1 = require("node:fs");
+const node_path_1 = require("node:path");
+const client_1 = require("@prisma/client");
+const env_1 = require("../config/env");
+const search_text_1 = require("./search-text");
+const DATA = (0, node_path_1.resolve)(__dirname, '../../data/directory');
+const read = (file) => JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.resolve)(DATA, file), 'utf8'));
+/** Used only if the city row does not exist yet; an existing row is left as it is. */
+const CITIES = [
+    { slug: 'bettiah', nameEn: 'Bettiah', nameHi: 'बेतिया', lat: 26.8029, lng: 84.503 },
+    { slug: 'motihari', nameEn: 'Motihari', nameHi: 'मोतिहारी', lat: 26.647, lng: 84.9089 },
+];
+/**
+ * Loads data/directory/*.json. Safe to re-run: records are matched by source id, places that left
+ * the source are deleted, and anything staff decided (hidden, or approved from review) stays.
+ */
+async function importDirectory(prisma) {
+    const categories = read('categories.json');
+    const ids = new Map();
+    for (const [sortOrder, c] of categories.entries()) {
+        const data = { ...c, sortOrder };
+        const row = await prisma.directoryCategory.upsert({
+            where: { slug: c.slug },
+            update: data,
+            create: data,
+        });
+        ids.set(c.slug, row.id);
+    }
+    const bySlug = new Map(categories.map((c) => [c.slug, c]));
+    const counts = {};
+    for (const c of CITIES) {
+        const city = await prisma.city.upsert({
+            where: { slug: c.slug },
+            update: {},
+            create: { ...c, state: 'Bihar', isActive: true },
+        });
+        // One file per source: their licences differ, so the records are never mixed.
+        const files = [`${c.slug}.json`, `${c.slug}.osm.json`].map((f) => read(f));
+        for (const file of files) {
+            const rows = file.listings.map((l) => {
+                const cat = bySlug.get(l.category);
+                if (!cat)
+                    throw new Error(`Unknown category ${l.category} for ${l.name}`);
+                return {
+                    city_id: city.id,
+                    category_id: ids.get(l.category),
+                    name: l.name,
+                    address: l.address,
+                    area_en: l.areaEn,
+                    area_hi: l.areaHi,
+                    pincode: l.pincode,
+                    phone: l.phone,
+                    website: l.website,
+                    lat: l.lat,
+                    lng: l.lng,
+                    status: l.status,
+                    confidence: l.confidence,
+                    source: file.source,
+                    source_id: l.sourceId,
+                    provider: l.provider,
+                    license: l.license,
+                    source_updated_at: l.sourceUpdatedAt,
+                    search_text: (0, search_text_1.searchText)(l.name, l.areaEn, l.areaHi, l.address, l.pincode, cat.nameEn, cat.nameHi, cat.keywords),
+                };
+            });
+            await prisma.$transaction(async (tx) => {
+                await tx.$executeRaw `
+          INSERT INTO directory_listings (city_id, category_id, name, address, area_en, area_hi, pincode,
+            phone, website, lat, lng, status, confidence, source, source_id, provider, license,
+            source_updated_at, search_text)
+          SELECT city_id, category_id, name, address, area_en, area_hi, pincode, phone, website, lat, lng,
+            status::"DirectoryStatus", confidence, source, source_id, provider, license,
+            source_updated_at, search_text
+          FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS r(city_id uuid, category_id uuid,
+            name text, address text, area_en text, area_hi text, pincode text, phone text, website text,
+            lat numeric, lng numeric, status text, confidence numeric, source text, source_id text,
+            provider text, license text, source_updated_at date, search_text text)
+          ON CONFLICT (source, source_id) DO UPDATE SET
+            city_id = excluded.city_id, category_id = excluded.category_id, name = excluded.name,
+            address = excluded.address, area_en = excluded.area_en, area_hi = excluded.area_hi,
+            pincode = excluded.pincode, phone = excluded.phone, website = excluded.website,
+            lat = excluded.lat, lng = excluded.lng, confidence = excluded.confidence,
+            provider = excluded.provider, license = excluded.license,
+            source_updated_at = excluded.source_updated_at, search_text = excluded.search_text,
+            status = CASE WHEN directory_listings.status = 'hidden'
+                          OR directory_listings.reviewed_at IS NOT NULL THEN directory_listings.status
+                          ELSE excluded.status END,
+            updated_at = now()`;
+                await tx.directoryListing.deleteMany({
+                    where: {
+                        cityId: city.id,
+                        source: file.source,
+                        status: { not: 'hidden' },
+                        reviewedAt: null,
+                        sourceId: { notIn: rows.map((r) => r.source_id) },
+                    },
+                });
+            }, { timeout: 60_000 });
+        }
+        counts[c.slug] = await prisma.directoryListing.count({
+            where: { cityId: city.id, status: 'published' },
+        });
+    }
+    return counts;
+}
+/** CLI: `pnpm --filter @nextzen/api db:directory` */
+if (require.main === module) {
+    const prisma = new client_1.PrismaClient({ datasourceUrl: (0, env_1.loadEnv)().DATABASE_URL });
+    importDirectory(prisma)
+        .then((counts) => console.warn('Directory loaded (public listings):', counts))
+        .catch((e) => {
+        console.error(e);
+        process.exitCode = 1;
+    })
+        .finally(() => prisma.$disconnect());
+}
+//# sourceMappingURL=import.js.map
