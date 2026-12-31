@@ -114,7 +114,7 @@ NAME = [(c, re.compile(p, re.I)) for c, p in NAME]
 JUNK = re.compile(
     r"vidhan sabha|constituency|sub-district|उप-जिला|\bjila$|\bsahar$|\bcity$|\bward n|वार्ड|पंचायत|"
     r"\bjail\b|\bmafia\b|constituen|\bnews\b|relationship cent|overbridge|ओवरब्रिज|^www\.|hamari|हमारी|"
-    r"roti bank|valmiki|ज्योतिष|\bfans?\b|\bfan club\b|\bboys\b", re.I)
+    r"\bofficial$|roti bank|valmiki|ज्योतिष|\bfans?\b|\bfan club\b|\bboys\b", re.I)
 # A page that is only a person's name is private, not a listing (doctors and lawyers excepted).
 PERSON = re.compile(
     r"^(md|mohd)?\.? ?\w+ (kumar|kumari|yadav|singh|babu|gupta|sah|prasad|khan|alam|ansari|pandey|mishra|jha|verma|sharma|tiwari|akash)( \w+)?$", re.I)

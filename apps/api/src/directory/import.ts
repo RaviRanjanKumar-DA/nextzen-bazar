@@ -36,7 +36,7 @@ interface CityFile {
     website: string | null;
     lat: number;
     lng: number;
-    confidence: number;
+    confidence: number | null;
     provider: string;
     license: string;
     sourceUpdatedAt: string | null;
@@ -69,44 +69,46 @@ export async function importDirectory(prisma: PrismaClient): Promise<Record<stri
       update: {},
       create: { ...c, state: 'Bihar', isActive: true },
     });
-    const file = read<CityFile>(`${c.slug}.json`);
-    const rows = file.listings.map((l) => {
-      const cat = bySlug.get(l.category);
-      if (!cat) throw new Error(`Unknown category ${l.category} for ${l.name}`);
-      return {
-        city_id: city.id,
-        category_id: ids.get(l.category),
-        name: l.name,
-        address: l.address,
-        area_en: l.areaEn,
-        area_hi: l.areaHi,
-        pincode: l.pincode,
-        phone: l.phone,
-        website: l.website,
-        lat: l.lat,
-        lng: l.lng,
-        status: l.status,
-        confidence: l.confidence,
-        source: file.source,
-        source_id: l.sourceId,
-        provider: l.provider,
-        license: l.license,
-        source_updated_at: l.sourceUpdatedAt,
-        search_text: searchText(
-          l.name,
-          l.areaEn,
-          l.areaHi,
-          l.address,
-          l.pincode,
-          cat.nameEn,
-          cat.nameHi,
-          cat.keywords,
-        ),
-      };
-    });
-    await prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`
+    // One file per source: their licences differ, so the records are never mixed.
+    const files = [`${c.slug}.json`, `${c.slug}.osm.json`].map((f) => read<CityFile>(f));
+    for (const file of files) {
+      const rows = file.listings.map((l) => {
+        const cat = bySlug.get(l.category);
+        if (!cat) throw new Error(`Unknown category ${l.category} for ${l.name}`);
+        return {
+          city_id: city.id,
+          category_id: ids.get(l.category),
+          name: l.name,
+          address: l.address,
+          area_en: l.areaEn,
+          area_hi: l.areaHi,
+          pincode: l.pincode,
+          phone: l.phone,
+          website: l.website,
+          lat: l.lat,
+          lng: l.lng,
+          status: l.status,
+          confidence: l.confidence,
+          source: file.source,
+          source_id: l.sourceId,
+          provider: l.provider,
+          license: l.license,
+          source_updated_at: l.sourceUpdatedAt,
+          search_text: searchText(
+            l.name,
+            l.areaEn,
+            l.areaHi,
+            l.address,
+            l.pincode,
+            cat.nameEn,
+            cat.nameHi,
+            cat.keywords,
+          ),
+        };
+      });
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`
           INSERT INTO directory_listings (city_id, category_id, name, address, area_en, area_hi, pincode,
             phone, website, lat, lng, status, confidence, source, source_id, provider, license,
             source_updated_at, search_text)
@@ -127,17 +129,18 @@ export async function importDirectory(prisma: PrismaClient): Promise<Record<stri
             status = CASE WHEN directory_listings.status = 'hidden' THEN directory_listings.status
                           ELSE excluded.status END,
             updated_at = now()`;
-        await tx.directoryListing.deleteMany({
-          where: {
-            cityId: city.id,
-            source: file.source,
-            status: { not: 'hidden' },
-            sourceId: { notIn: rows.map((r) => r.source_id) },
-          },
-        });
-      },
-      { timeout: 60_000 },
-    );
+          await tx.directoryListing.deleteMany({
+            where: {
+              cityId: city.id,
+              source: file.source,
+              status: { not: 'hidden' },
+              sourceId: { notIn: rows.map((r) => r.source_id) },
+            },
+          });
+        },
+        { timeout: 60_000 },
+      );
+    }
     counts[c.slug] = await prisma.directoryListing.count({
       where: { cityId: city.id, status: 'published' },
     });

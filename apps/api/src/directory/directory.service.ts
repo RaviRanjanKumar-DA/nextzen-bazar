@@ -158,7 +158,7 @@ export class DirectoryService {
       FROM directory_listings l JOIN directory_categories c ON c.id = l.category_id
       WHERE ${Prisma.join(where, ' AND ')}
       ORDER BY ${order}, (l.phone IS NOT NULL)::int + (l.address IS NOT NULL)::int DESC,
-        l.confidence DESC, l.id
+        l.confidence DESC NULLS LAST, l.id
       LIMIT ${DIRECTORY_PAGE_SIZE} OFFSET ${(page - 1) * DIRECTORY_PAGE_SIZE}`;
     const full = await this.prisma.directoryListing.findMany({
       where: { id: { in: rows.map((r) => r.id) } },

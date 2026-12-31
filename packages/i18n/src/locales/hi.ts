@@ -350,6 +350,7 @@ export const hi: Messages = {
     category: 'प्रकार',
     unverified: 'यह जानकारी सार्वजनिक मैप डेटा से है और पुरानी हो सकती है। जाने से पहले कॉल कर लें।',
     source: 'स्रोत: {{provider}}, Overture Maps के ज़रिए',
+    sourceOsm: 'स्रोत: OpenStreetMap contributors',
     sourceUpdated: 'स्रोत पर आख़िरी अपडेट: {{date}}',
     report: 'जानकारी ग़लत है या हटवानी है? हमें बताएँ',
     reportText: 'डायरेक्टरी: {{name}}. {{url}}. कृपया सुधारें या हटाएँ: ',

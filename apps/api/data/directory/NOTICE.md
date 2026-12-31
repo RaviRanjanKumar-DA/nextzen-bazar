@@ -13,6 +13,11 @@ by `scripts/directory/build_overture.py`. Every record keeps its Overture id (`s
 Copyright 2024 Foursquare Labs, Inc. All rights reserved. Foursquare data was transformed to the
 Overture schema. Credits: https://docs.overturemaps.org/attribution/
 
+`bettiah.osm.json` and `motihari.osm.json` hold extra places from **OpenStreetMap**, built by
+`scripts/directory/build_osm.py`. © OpenStreetMap contributors, available under the Open Database
+License (ODbL 1.0): https://www.openstreetmap.org/copyright. These files stay separate because that
+licence is share-alike.
+
 **Changed by us:** limited to 10 km around each city centre, sorted into our own categories and areas,
 duplicates and unclear records removed. Nothing was added: a missing phone or address stays empty.
 Google Maps data is not used, because Google's terms do not allow copying it.
@@ -21,5 +26,6 @@ Google Maps data is not used, because Google's terms do not allow copying it.
 - To take a listing down, set its `status` to `hidden` in the database. Later imports keep it hidden.
 
 **Update the data:** `pip install pyarrow`, then
-`python scripts/directory/build_overture.py --release <release>`, then
+`python scripts/directory/build_overture.py --release <release>`,
+`python scripts/directory/build_osm.py`, then
 `pnpm --filter @nextzen/api build && pnpm --filter @nextzen/api db:directory`.
