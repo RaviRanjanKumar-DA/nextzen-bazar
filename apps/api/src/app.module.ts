@@ -16,6 +16,7 @@ import { AccountsModule } from './accounts/accounts.module';
 import { FilesModule } from './files/files.module';
 import { ServicesModule } from './services/services.module';
 import { ShopModule } from './shop/shop.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { DirectoryModule } from './directory/directory.module';
 
 const env = loadEnv();
@@ -46,6 +47,7 @@ const env = loadEnv();
     PrismaModule,
     RedisModule,
     AccessModule,
+    WhatsappModule,
     AlertsModule,
     HealthModule,
     AuthModule,

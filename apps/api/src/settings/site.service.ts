@@ -15,6 +15,7 @@ import { AuditService } from '../audit/audit.service';
 import { loadEnv } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { REDIS } from '../redis/redis.module';
+import { OtpService } from '../auth/otp.service';
 import { ModulesService } from './modules.service';
 
 const KEY = 'site.contact';
@@ -42,6 +43,7 @@ export class SiteService {
     @Inject(REDIS) private readonly redis: Redis,
     private readonly maintenance: MaintenanceService,
     private readonly modules: ModulesService,
+    private readonly otp: OtpService,
   ) {}
 
   async contact(): Promise<ContactSettings> {
@@ -60,6 +62,7 @@ export class SiteService {
       maintenance: await this.maintenance.get(),
       legal: await this.legal(),
       cities: await this.modules.cityModules(),
+      loginBy: await this.otp.via(),
     };
     // Short cache: maintenance/module changes also clear it straight away.
     await this.redis.set(CACHE, JSON.stringify(info), 'EX', 60);

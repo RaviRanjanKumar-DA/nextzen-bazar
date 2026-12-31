@@ -30,7 +30,7 @@ export const phoneSchema = z
 
 export const otpRequestSchema = z.object({
   phone: phoneSchema,
-  channel: z.enum(['sms', 'whatsapp']).default('sms'),
+  locale: z.enum(['hi', 'en']).optional(), // of the message with the code
 });
 
 export const otpVerifySchema = z.object({
@@ -68,6 +68,7 @@ export interface AuthUser {
   roles: string[];
   twoFactorEnabled: boolean;
   hasPassword: boolean;
+  whatsappAlerts: boolean;
 }
 
 export interface AuthResult extends AuthTokens {
@@ -114,6 +115,7 @@ export const profileUpdateSchema = z
       .union([z.literal(''), z.string().trim().toLowerCase().email('Enter a valid email')])
       .optional(),
     locale: z.enum(['hi', 'en']).optional(),
+    whatsappAlerts: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
 

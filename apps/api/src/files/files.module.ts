@@ -28,6 +28,8 @@ import { sniffImage } from './image-type';
 import { createStorage, STORAGE, type Storage } from './storage';
 
 export const PRODUCT_IMAGE = 'product_image';
+export const WORKER_PHOTO = 'worker_photo';
+const FOLDER = { [PRODUCT_IMAGE]: 'products', [WORKER_PHOTO]: 'workers' };
 
 @Injectable()
 export class FilesService {
@@ -36,11 +38,15 @@ export class FilesService {
     @Inject(STORAGE) private readonly storage: Storage,
   ) {}
 
-  async saveImage(ownerId: string, data: unknown): Promise<{ id: string }> {
+  async saveImage(
+    ownerId: string,
+    data: unknown,
+    purpose: keyof typeof FOLDER = PRODUCT_IMAGE,
+  ): Promise<{ id: string }> {
     const mimeType = Buffer.isBuffer(data) ? sniffImage(data) : null;
     if (!Buffer.isBuffer(data) || !mimeType)
       throw new BadRequestException('Upload a JPG, PNG or WebP photo');
-    const key = `products/${randomUUID()}.${mimeType.split('/')[1]}`;
+    const key = `${FOLDER[purpose]}/${randomUUID()}.${mimeType.split('/')[1]}`;
     await this.storage.put(key, data, mimeType);
     return this.prisma.file.create({
       data: {
@@ -51,7 +57,7 @@ export class FilesService {
         mimeType,
         sizeBytes: data.length,
         sha256: createHash('sha256').update(data).digest('hex'),
-        purpose: PRODUCT_IMAGE,
+        purpose,
       },
       select: { id: true },
     });
@@ -101,5 +107,6 @@ export class FilesController {
     FilesService,
     { provide: STORAGE, inject: [ENV], useFactory: (env: Env) => createStorage(env) },
   ],
+  exports: [FilesService],
 })
 export class FilesModule {}

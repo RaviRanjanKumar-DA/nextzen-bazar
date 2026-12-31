@@ -190,6 +190,7 @@ export class AuthService {
     const data: Prisma.UserUpdateInput = {};
     if (body.name !== undefined) data.name = body.name;
     if (body.locale !== undefined) data.locale = body.locale;
+    if (body.whatsappAlerts !== undefined) data.whatsappAlerts = body.whatsappAlerts;
     if (body.email !== undefined) {
       const email = body.email || null;
       if (!email && !user.phone)
@@ -319,6 +320,7 @@ export class AuthService {
       roles: u.roles.map((r) => r.role.key).sort(),
       twoFactorEnabled: Boolean(u.totpEnabledAt),
       hasPassword: Boolean(u.passwordHash),
+      whatsappAlerts: u.whatsappAlerts,
     };
   }
 }

@@ -37,9 +37,11 @@ export const ALERT_EVENTS = [
   'work_approved',
   'work_rejected',
   'work_suspended',
+  'work_photo',
   // staff
   'staff_shop',
   'staff_worker',
+  'staff_photo',
   'staff_refund',
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];

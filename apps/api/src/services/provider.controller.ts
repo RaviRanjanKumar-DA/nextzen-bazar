@@ -9,7 +9,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   accountPageSchema,
   bookingListSchema,
@@ -23,7 +23,7 @@ import {
   type ProviderProfile,
 } from '@nextzen/shared';
 import { z } from 'zod';
-import { CurrentUser, RequirePermissions, type RequestUser } from '../access/decorators';
+import { CurrentUser, RateLimit, RequirePermissions, type RequestUser } from '../access/decorators';
 import { ZodPipe } from '../common/zod.pipe';
 import { LedgerService } from '../accounts/ledger.service';
 import { BookingsService } from './bookings.service';
@@ -56,6 +56,16 @@ export class ProviderController {
     @Body(new ZodPipe(providerProfileSchema)) b: ProviderProfile,
   ) {
     return this.providers.apply(u.id, b);
+  }
+
+  @Post('photo')
+  @HttpCode(200)
+  @RequirePermissions('profile.manage.own')
+  @RateLimit({ limit: 10, windowSec: 60 })
+  @ApiConsumes('image/jpeg', 'image/png', 'image/webp')
+  @ApiOperation({ summary: 'My face photo (raw bytes). Customers see it after our check.' })
+  photo(@CurrentUser() u: RequestUser, @Body() data: unknown) {
+    return this.providers.setPhoto(u.id, data);
   }
 
   @Put('online')

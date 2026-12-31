@@ -9,9 +9,11 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import type { LoginBy } from '@nextzen/shared';
 import type Redis from 'ioredis';
 import { ENV, type Env } from '../config/env';
 import { REDIS } from '../redis/redis.module';
+import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { SMS_SENDER, type SmsSender } from './sms.sender';
 
 const MAX_SENDS_PER_PHONE = 3; // per 10 minutes
@@ -31,15 +33,23 @@ export class OtpService {
     @Inject(ENV) private readonly env: Env,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(SMS_SENDER) private readonly sms: SmsSender,
+    private readonly whatsapp: WhatsappService,
   ) {}
+
+  /** WhatsApp as soon as it is connected in the admin area, else SMS if that is set up. */
+  async via(): Promise<LoginBy> {
+    if (this.env.SMS_PROVIDER === 'mock') return 'test';
+    if (await this.whatsapp.codesReady()) return 'whatsapp';
+    return this.env.SMS_PROVIDER === 'none' ? 'none' : 'sms';
+  }
 
   async request(
     phone: string,
-    channel: 'sms' | 'whatsapp',
     ip: string,
-  ): Promise<{ expiresInSec: number; resendInSec: number }> {
-    if (this.env.SMS_PROVIDER === 'none')
-      throw new ServiceUnavailableException('Login by code is not available yet');
+    locale: 'hi' | 'en' = 'hi',
+  ): Promise<{ via: LoginBy; expiresInSec: number; resendInSec: number }> {
+    const via = await this.via();
+    if (via === 'none') throw new ServiceUnavailableException('Login by code is not available yet');
     if (await this.redis.exists(`otp:cooldown:${phone}`)) {
       throw new HttpException(
         { message: 'Please wait a few seconds before requesting another code' },
@@ -60,7 +70,7 @@ export class OtpService {
     );
 
     const code =
-      this.env.SMS_PROVIDER === 'mock'
+      via === 'test'
         ? this.env.OTP_MOCK_CODE
         : String(randomInt(0, 10 ** this.env.OTP_LENGTH)).padStart(this.env.OTP_LENGTH, '0');
 
@@ -71,13 +81,14 @@ export class OtpService {
       .set(`otp:cooldown:${phone}`, '1', 'EX', RESEND_COOLDOWN_SEC)
       .exec();
     try {
-      await this.sms.sendOtp(phone, code, channel);
+      if (via === 'whatsapp') await this.whatsapp.sendCode(phone, code, locale);
+      else await this.sms.sendOtp(phone, code);
     } catch (e) {
       this.log.error((e as Error).message);
       await this.redis.del(`otp:cooldown:${phone}`); // they may try again at once
       throw new BadGatewayException('We could not send the code. Please try again.');
     }
-    return { expiresInSec: this.env.OTP_TTL_SECONDS, resendInSec: RESEND_COOLDOWN_SEC };
+    return { via, expiresInSec: this.env.OTP_TTL_SECONDS, resendInSec: RESEND_COOLDOWN_SEC };
   }
 
   /** Throws 401 on a wrong/expired code; burns the code after MAX_ATTEMPTS wrong tries or on success. */

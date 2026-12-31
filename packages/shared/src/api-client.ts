@@ -1,3 +1,4 @@
+import type { LoginBy } from './whatsapp.js';
 import {
   isTwoFactorChallenge,
   type AuthResult,
@@ -199,15 +200,17 @@ export function createApiClient(opts: ApiClientOptions) {
     delete: <T>(path: string, o?: RequestOptions) => request<T>('DELETE', path, o),
 
     auth: {
-      requestOtp: (phone: string, channel: 'sms' | 'whatsapp' = 'sms') =>
-        request<{ sent: true; phone: string; expiresInSec: number; resendInSec: number }>(
-          'POST',
-          '/auth/otp/request',
-          {
-            body: { phone, channel },
-            auth: false,
-          },
-        ),
+      requestOtp: (phone: string, locale?: 'hi' | 'en') =>
+        request<{
+          sent: true;
+          phone: string;
+          via: LoginBy;
+          expiresInSec: number;
+          resendInSec: number;
+        }>('POST', '/auth/otp/request', {
+          body: { phone, locale },
+          auth: false,
+        }),
       verifyOtp: (phone: string, code: string) =>
         storeLogin(
           request<LoginResult>('POST', '/auth/otp/verify', { body: { phone, code }, auth: false }),

@@ -3,9 +3,8 @@ import type { Env } from '../config/env';
 
 export const SMS_SENDER = Symbol('SMS_SENDER');
 
-/** WhatsApp arrives in Step 27; until then such a request is sent as an SMS. */
 export interface SmsSender {
-  sendOtp(phone: string, code: string, channel: 'sms' | 'whatsapp'): Promise<void>;
+  sendOtp(phone: string, code: string): Promise<void>;
 }
 
 /** Development: logs the code instead of sending it (code is OTP_MOCK_CODE). */
@@ -15,9 +14,9 @@ export class MockSmsSender implements SmsSender {
   /** Last code per phone — lets tests read it. */
   readonly sent = new Map<string, string>();
 
-  async sendOtp(phone: string, code: string, channel: 'sms' | 'whatsapp'): Promise<void> {
+  async sendOtp(phone: string, code: string): Promise<void> {
     this.sent.set(phone, code);
-    this.log.log(`[mock ${channel}] OTP for ${phone.slice(0, 5)}*****${phone.slice(-2)}: ${code}`);
+    this.log.log(`[mock] OTP for ${phone.slice(0, 5)}*****${phone.slice(-2)}: ${code}`);
   }
 }
 

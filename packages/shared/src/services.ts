@@ -421,6 +421,8 @@ export interface ProviderView {
   ratingCount: number;
   jobsDone: number;
   createdAt: string;
+  photoId: string | null;
+  photoChecked: boolean; // customers see it only then
 }
 export interface ProviderStats {
   newJobs: number;
@@ -433,17 +435,21 @@ export interface ProviderStats {
 export const skillsSchema = z.object({ categoryIds: z.array(uuid).min(1).max(8) }).strict();
 
 /** Approving a worker who enters people's homes needs a photo-ID check by our staff first. */
-export type ProviderDecision = VendorDecision & { idChecked?: boolean };
+export type ProviderDecision = VendorDecision & { idChecked?: boolean; photoId?: string };
 export const providerDecisionSchema = z.discriminatedUnion('status', [
   z
     .object({
       status: z.literal('approved'),
       idChecked: z.literal(true, { message: 'Check the worker’s photo ID first' }),
+      photoId: uuid.optional(), // the photo that was compared with it
     })
     .strict(),
   z.object({ status: z.literal('rejected'), reason }).strict(),
   z.object({ status: z.literal('suspended'), reason }).strict(),
 ]);
+
+export const photoDecisionSchema = z.object({ photoId: uuid, ok: z.boolean() }).strict();
+export type PhotoDecision = z.infer<typeof photoDecisionSchema>;
 
 // ───────────── Booking ─────────────
 
@@ -573,6 +579,7 @@ export interface BookingView {
     rating: number | null;
     ratingCount: number;
     experienceYears: number;
+    photoId: string | null;
   } | null;
   visit: { name: string; phone: string; address: string; pincode: string };
   note: string | null;

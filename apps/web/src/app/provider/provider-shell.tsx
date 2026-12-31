@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { useAction, useLoad, useLoggedIn } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
+import { PhotoCard } from './photo-card';
 import { ProviderForm } from './provider-form';
 
 type Mine = { provider: ProviderView | null };
@@ -64,6 +65,7 @@ export function ProviderShell({ children }: { children: ReactNode }) {
             <p className="text-text-muted">{p.statusReason ?? t(`provider.${p.status}Text`)}</p>
           </Card>
         )}
+        {p && p.status !== 'suspended' && <PhotoCard provider={p} onSaved={update} />}
         {p?.status !== 'suspended' && (
           <Card>
             <ProviderForm provider={p} onSaved={update} />

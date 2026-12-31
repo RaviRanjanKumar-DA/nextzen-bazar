@@ -57,10 +57,10 @@ export class AuthController {
   @HttpCode(200)
   @Public()
   @RateLimit({ limit: 20, windowSec: 60 })
-  @ApiOperation({ summary: 'Send a login code to a mobile number (SMS or WhatsApp)' })
-  @ApiBody({ schema: { example: { phone: '9876543210', channel: 'sms' } } })
+  @ApiOperation({ summary: 'Send a login code to a mobile number (WhatsApp or SMS)' })
+  @ApiBody({ schema: { example: { phone: '9876543210', locale: 'hi' } } })
   async requestOtp(@Body(new ZodPipe(otpRequestSchema)) body: OtpRequest, @Req() req: Request) {
-    const r = await this.otp.request(body.phone, body.channel, client(req).ip ?? 'unknown');
+    const r = await this.otp.request(body.phone, client(req).ip ?? 'unknown', body.locale);
     return { sent: true, phone: body.phone, ...r };
   }
 

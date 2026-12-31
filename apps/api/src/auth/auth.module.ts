@@ -16,6 +16,6 @@ import { ENV } from '../config/env';
     TwoFactorService,
     { provide: SMS_SENDER, inject: [ENV], useFactory: makeSmsSender },
   ],
-  exports: [TwoFactorService],
+  exports: [TwoFactorService, OtpService],
 })
 export class AuthModule {}

@@ -26,13 +26,13 @@ Legend: ☐ to do · ⏳ takes weeks/months · 🔑 gives env keys
 
 ## 3. Messaging
 
-| ☐       | Item                                                                                                           | Env keys                                                                                            |
-| ------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ☐ ⏳    | **DLT registration** (TRAI) — entity, sender ID, SMS templates (via Jio/Airtel/Vi DLT portal)                  | —                                                                                                   |
-| ☐ 🔑    | MSG91 (or Twilio) account                                                                                      | `MSG91_AUTH_KEY`, `MSG91_SENDER_ID`, `MSG91_OTP_TEMPLATE_ID`                                        |
-| ☐ ⏳ 🔑 | **Meta Business verification** + WhatsApp Business number + approved templates — https://business.facebook.com | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` |
-| ☐ 🔑    | Email: Gmail API OAuth app or SMTP provider; SPF + DKIM on domain                                              | `SMTP_*` or `GMAIL_*`                                                                               |
-| ☐ 🔑    | Firebase project (push) — https://console.firebase.google.com                                                  | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`                                             |
+| ☐       | Item                                                                                                           | Env keys                                                     |
+| ------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| ☐ ⏳    | **DLT registration** (TRAI) — entity, sender ID, SMS templates (via Jio/Airtel/Vi DLT portal)                  | —                                                            |
+| ☐ 🔑    | MSG91 (or Twilio) account                                                                                      | `MSG91_AUTH_KEY`, `MSG91_SENDER_ID`, `MSG91_OTP_TEMPLATE_ID` |
+| ☐ ⏳ 🔑 | **Meta Business verification** + WhatsApp Business number + approved templates — https://business.facebook.com | Admin > WhatsApp                                             |
+| ☐ 🔑    | Email: Gmail API OAuth app or SMTP provider; SPF + DKIM on domain                                              | `SMTP_*` or `GMAIL_*`                                        |
+| ☐ 🔑    | Firebase project (push) — https://console.firebase.google.com                                                  | `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`      |
 
 ## 4. Platform services
 
