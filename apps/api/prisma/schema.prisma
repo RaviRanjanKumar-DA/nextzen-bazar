@@ -630,7 +630,7 @@ model DirectoryListing {
   lat             Decimal         @db.Decimal(9, 6)
   lng             Decimal         @db.Decimal(9, 6)
   status          DirectoryStatus @default(published)
-  confidence      Decimal         @db.Decimal(3, 2) // 0–1, how sure the source is that the place exists
+  confidence      Decimal?        @db.Decimal(3, 2) // 0–1, how sure the source is that the place exists; null = no score
   source          String          @db.VarChar(30) // dataset we imported, e.g. "overture"
   sourceId        String          @map("source_id") @db.VarChar(120)
   provider        String          @db.VarChar(40) // who supplied it to that dataset, e.g. "meta"

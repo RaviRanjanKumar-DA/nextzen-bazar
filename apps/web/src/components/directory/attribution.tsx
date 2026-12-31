@@ -13,6 +13,14 @@ export function Attribution({ locale }: { locale: Locale }) {
         className="underline underline-offset-4"
       >
         {t('directory.attribution')}
+      </a>{' '}
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-4"
+      >
+        © OpenStreetMap contributors (ODbL)
       </a>
     </p>
   );

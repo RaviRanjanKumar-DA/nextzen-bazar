@@ -79,7 +79,9 @@ export function ListingDetail({
           )}
         </div>
         <p className="text-sm text-text-muted">
-          {t('directory.source', { provider: providerName(l.source.provider) })}
+          {l.source.dataset === 'osm'
+            ? t('directory.sourceOsm')
+            : t('directory.source', { provider: providerName(l.source.provider) })}
           {l.source.updatedAt &&
             ` · ${t('directory.sourceUpdated', { date: formatDateIST(l.source.updatedAt, locale) })}`}
           <a

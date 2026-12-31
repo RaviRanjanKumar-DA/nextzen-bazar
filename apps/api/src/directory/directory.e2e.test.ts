@@ -121,7 +121,8 @@ test('hidden and unsure listings are never public, and a re-import keeps them hi
   const id = items[0]!.id;
   const path = `/directory/bettiah/listings/${id}`;
   const shown = (await api.get(path)).body as unknown as DirectoryDetail;
-  assert.equal(shown.source.dataset, 'overture');
+  assert.ok(['overture', 'osm'].includes(shown.source.dataset));
+  assert.ok(await prisma.directoryListing.count({ where: { source: 'osm', license: 'ODbL-1.0' } }));
   assert.equal((await api.get(`/directory/motihari/listings/${id}`)).status, 404);
 
   const before = await prisma.directoryListing.count();

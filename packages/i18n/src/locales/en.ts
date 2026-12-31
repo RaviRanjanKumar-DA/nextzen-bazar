@@ -340,6 +340,7 @@ export const en = {
     unverified:
       'This information comes from public map data and may be old. Please call before you go.',
     source: 'Source: {{provider}} via Overture Maps',
+    sourceOsm: 'Source: OpenStreetMap contributors',
     sourceUpdated: 'Last updated at source: {{date}}',
     report: 'Wrong details, or want this removed? Tell us',
     reportText: 'Directory listing: {{name}}. {{url}}. Please correct or remove: ',
