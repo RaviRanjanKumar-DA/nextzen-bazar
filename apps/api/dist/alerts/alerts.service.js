@@ -23,6 +23,7 @@ const web_push_1 = __importDefault(require("web-push"));
 const crypto_1 = require("../common/crypto");
 const env_1 = require("../config/env");
 const prisma_service_1 = require("../prisma/prisma.service");
+const whatsapp_service_1 = require("../whatsapp/whatsapp.service");
 const push_1 = require("./push");
 const SEND_MS = 4_000;
 const CLEAN_MS = 6 * 3_600_000;
@@ -40,13 +41,15 @@ let AlertsService = class AlertsService {
     prisma;
     push;
     env;
+    whatsapp;
     log = new common_1.Logger('Alerts');
     timers = [];
     keys;
-    constructor(prisma, push, env) {
+    constructor(prisma, push, env, whatsapp) {
         this.prisma = prisma;
         this.push = push;
         this.env = env;
+        this.whatsapp = whatsapp;
     }
     onModuleInit() {
         if (this.env.NODE_ENV === 'test')
@@ -239,6 +242,7 @@ let AlertsService = class AlertsService {
             for (let i = 0; i < jobs.length; i += 20)
                 await Promise.all(jobs.slice(i, i + 20).map(one));
         }
+        await this.whatsapp.sendAlerts(alerts.map((a) => ({ userId: a.userId, event: a.event, vars: a.data.vars })));
         return batch.length === size;
     }
     async clean() {
@@ -252,6 +256,6 @@ exports.AlertsService = AlertsService = __decorate([
     (0, common_1.Injectable)(),
     __param(1, (0, common_1.Inject)(push_1.PUSH_SENDER)),
     __param(2, (0, common_1.Inject)(env_1.ENV)),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService, Function, Object])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService, Function, Object, whatsapp_service_1.WhatsappService])
 ], AlertsService);
 //# sourceMappingURL=alerts.service.js.map

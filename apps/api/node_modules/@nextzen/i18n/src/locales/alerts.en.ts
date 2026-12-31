@@ -45,6 +45,8 @@ export const alertsEn = {
     work_approved: 'You are approved. You can take jobs now.',
     work_rejected: 'Your application as a worker needs a correction',
     work_suspended: 'Your work account was suspended. Please contact us.',
+    work_photo: 'Please send a new photo of your face for your work profile',
+    staff_photo: 'New worker photo to check: {{name}}',
     staff_shop: 'New shop to check: {{name}}',
     staff_worker: 'New worker to check: {{name}}',
     staff_refund: 'A refund of {{amount}} for {{ref}} failed',

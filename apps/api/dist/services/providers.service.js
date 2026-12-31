@@ -16,6 +16,7 @@ const access_service_1 = require("../access/access.service");
 const alerts_service_1 = require("../alerts/alerts.service");
 const audit_service_1 = require("../audit/audit.service");
 const prisma_service_1 = require("../prisma/prisma.service");
+const files_module_1 = require("../files/files.module");
 const bookings_service_1 = require("./bookings.service");
 const service_catalog_service_1 = require("./service-catalog.service");
 const include = {
@@ -46,6 +47,8 @@ const view = (p) => ({
     ratingCount: p.ratingCount,
     jobsDone: p.jobsDone,
     createdAt: p.createdAt.toISOString(),
+    photoId: p.photoFileId,
+    photoChecked: !!p.photoCheckedAt,
 });
 /** Workers: applying, the ID check and approval by staff, and their own numbers. */
 let ProvidersService = class ProvidersService {
@@ -55,13 +58,15 @@ let ProvidersService = class ProvidersService {
     alerts;
     catalog;
     bookings;
-    constructor(prisma, access, audit, alerts, catalog, bookings) {
+    files;
+    constructor(prisma, access, audit, alerts, catalog, bookings, files) {
         this.prisma = prisma;
         this.access = access;
         this.audit = audit;
         this.alerts = alerts;
         this.catalog = catalog;
         this.bookings = bookings;
+        this.files = files;
     }
     async mine(userId) {
         const p = await this.prisma.serviceProvider.findUnique({ where: { userId }, include });
@@ -133,6 +138,52 @@ let ProvidersService = class ProvidersService {
             data: ids.map((categoryId) => ({ providerId, categoryId })),
         });
     }
+    /** A new face photo. Customers see it only after staff compared it with the ID. */
+    async setPhoto(userId, data) {
+        const p = await this.prisma.serviceProvider.findUnique({ where: { userId } });
+        if (!p)
+            throw new common_1.NotFoundException('Send your application first');
+        if (p.status === 'suspended')
+            throw new common_1.ForbiddenException('Your work account is suspended. Please contact support.');
+        const file = await this.files.saveImage(userId, data, files_module_1.WORKER_PHOTO);
+        await this.prisma.$transaction(async (tx) => {
+            await this.changePhoto(tx, p, file.id);
+            await this.audit.record({ action: 'provider.photo', entityType: 'provider', entityId: p.id, after: file }, tx);
+            // An application is on the staff's list already.
+            if (p.status === 'approved')
+                await this.alerts.add(tx, 'staff_photo', await this.alerts.staff(tx, 'kyc.approve'), {
+                    path: '/admin/providers?photo=1',
+                    vars: { name: p.name },
+                    by: userId,
+                });
+        });
+        return this.mine(userId);
+    }
+    async decidePhoto(id, d) {
+        await this.prisma.$transaction(async (tx) => {
+            const p = await tx.serviceProvider.findUnique({ where: { id } });
+            if (!p)
+                throw new common_1.NotFoundException('Worker not found');
+            if (p.photoFileId !== d.photoId)
+                throw new common_1.BadRequestException('The worker sent another photo. Please look again.');
+            if (d.ok)
+                await tx.serviceProvider.update({ where: { id }, data: { photoCheckedAt: new Date() } });
+            else {
+                await this.changePhoto(tx, p, null);
+                await this.alerts.add(tx, 'work_photo', p.userId, { path: '/provider/settings' });
+            }
+            await this.audit.record({ action: 'provider.photo.check', entityType: 'provider', entityId: id, after: d }, tx);
+        });
+        return view(await this.prisma.serviceProvider.findUniqueOrThrow({ where: { id }, include }));
+    }
+    async changePhoto(tx, p, to) {
+        await tx.serviceProvider.update({
+            where: { id: p.id },
+            data: { photoFileId: to, photoCheckedAt: null },
+        });
+        if (p.photoFileId)
+            await tx.file.update({ where: { id: p.photoFileId }, data: { deletedAt: new Date() } });
+    }
     async setOnline(userId, isOnline) {
         const { id } = await this.require(userId);
         await this.prisma.serviceProvider.update({ where: { id }, data: { isOnline } });
@@ -169,6 +220,7 @@ let ProvidersService = class ProvidersService {
         const text = q.q ? { contains: q.q, mode: 'insensitive' } : undefined;
         const where = {
             ...(q.status ? { status: q.status } : {}),
+            ...(q.photo ? { photoFileId: { not: null }, photoCheckedAt: null } : {}),
             ...(text ? { OR: [{ name: text }, { phone: text }] } : {}),
         };
         const [total, rows] = await Promise.all([
@@ -211,7 +263,12 @@ let ProvidersService = class ProvidersService {
                     status: d.status,
                     statusReason: d.status === 'approved' ? null : d.reason,
                     ...(d.status === 'approved'
-                        ? { idCheckedAt: now, ...(p.approvedAt ? {} : { approvedAt: now }) }
+                        ? {
+                            idCheckedAt: now,
+                            ...(p.approvedAt ? {} : { approvedAt: now }),
+                            // Only the photo that staff had on the screen.
+                            ...(p.photoFileId && d.photoId === p.photoFileId ? { photoCheckedAt: now } : {}),
+                        }
                         : {}),
                 },
                 include,
@@ -258,6 +315,7 @@ exports.ProvidersService = ProvidersService = __decorate([
         audit_service_1.AuditService,
         alerts_service_1.AlertsService,
         service_catalog_service_1.ServiceCatalogService,
-        bookings_service_1.BookingsService])
+        bookings_service_1.BookingsService,
+        files_module_1.FilesService])
 ], ProvidersService);
 //# sourceMappingURL=providers.service.js.map

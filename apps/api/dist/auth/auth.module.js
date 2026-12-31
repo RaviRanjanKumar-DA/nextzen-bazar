@@ -28,7 +28,7 @@ exports.AuthModule = AuthModule = __decorate([
             two_factor_service_1.TwoFactorService,
             { provide: sms_sender_1.SMS_SENDER, inject: [env_1.ENV], useFactory: sms_sender_1.makeSmsSender },
         ],
-        exports: [two_factor_service_1.TwoFactorService],
+        exports: [two_factor_service_1.TwoFactorService, otp_service_1.OtpService],
     })
 ], AuthModule);
 //# sourceMappingURL=auth.module.js.map

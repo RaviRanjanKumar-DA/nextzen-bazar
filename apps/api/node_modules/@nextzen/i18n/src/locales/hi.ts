@@ -1,3 +1,5 @@
+import { mobileHi } from './mobile.hi.js';
+import { whatsappHi } from './whatsapp.hi.js';
 import { alertsHi } from './alerts.hi.js';
 import { offersHi } from './offers.hi.js';
 import type { Messages } from '../types.js';
@@ -7,6 +9,8 @@ import { shopHi } from './shop.hi.js';
 /** Hindi strings. Typed as Messages, so a missing or extra key is a compile error. */
 export const hi: Messages = {
   ...alertsHi,
+  ...whatsappHi,
+  ...mobileHi,
   ...offersHi,
   ...shopHi,
   ...servicesHi,

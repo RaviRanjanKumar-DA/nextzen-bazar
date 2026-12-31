@@ -155,7 +155,7 @@ export const shopEn = {
     step4Text: 'Accept the order, pack it, deliver it in your city and collect the payment.',
     start: 'Start selling',
     rules:
-      'Not allowed: alcohol, tobacco, medicines, weapons, fake brands and anything illegal in Bihar. Food sellers need an FSSAI licence.',
+      'Not allowed: alcohol, tobacco, medicines, pesticides, gold and silver, weapons, fake brands and anything illegal in Bihar. Food sellers need an FSSAI licence. Seed and fertiliser sellers need their government licence.',
   },
   vendor: {
     myShop: 'My shop',

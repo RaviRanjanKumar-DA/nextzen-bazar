@@ -15,9 +15,9 @@ let MockSmsSender = class MockSmsSender {
     log = new common_1.Logger('MockSms');
     /** Last code per phone — lets tests read it. */
     sent = new Map();
-    async sendOtp(phone, code, channel) {
+    async sendOtp(phone, code) {
         this.sent.set(phone, code);
-        this.log.log(`[mock ${channel}] OTP for ${phone.slice(0, 5)}*****${phone.slice(-2)}: ${code}`);
+        this.log.log(`[mock] OTP for ${phone.slice(0, 5)}*****${phone.slice(-2)}: ${code}`);
     }
 };
 exports.MockSmsSender = MockSmsSender;

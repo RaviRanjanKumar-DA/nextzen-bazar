@@ -166,6 +166,8 @@ let AuthService = class AuthService {
             data.name = body.name;
         if (body.locale !== undefined)
             data.locale = body.locale;
+        if (body.whatsappAlerts !== undefined)
+            data.whatsappAlerts = body.whatsappAlerts;
         if (body.email !== undefined) {
             const email = body.email || null;
             if (!email && !user.phone)
@@ -270,6 +272,7 @@ let AuthService = class AuthService {
             roles: u.roles.map((r) => r.role.key).sort(),
             twoFactorEnabled: Boolean(u.totpEnabledAt),
             hasPassword: Boolean(u.passwordHash),
+            whatsappAlerts: u.whatsappAlerts,
         };
     }
 };

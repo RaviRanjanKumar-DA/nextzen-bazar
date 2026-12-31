@@ -39,6 +39,9 @@ let ProviderController = class ProviderController {
     apply(u, b) {
         return this.providers.apply(u.id, b);
     }
+    photo(u, data) {
+        return this.providers.setPhoto(u.id, data);
+    }
     setOnline(u, b) {
         return this.providers.setOnline(u.id, b.isOnline);
     }
@@ -87,6 +90,19 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", void 0)
 ], ProviderController.prototype, "apply", null);
+__decorate([
+    (0, common_1.Post)('photo'),
+    (0, common_1.HttpCode)(200),
+    (0, decorators_1.RequirePermissions)('profile.manage.own'),
+    (0, decorators_1.RateLimit)({ limit: 10, windowSec: 60 }),
+    (0, swagger_1.ApiConsumes)('image/jpeg', 'image/png', 'image/webp'),
+    (0, swagger_1.ApiOperation)({ summary: 'My face photo (raw bytes). Customers see it after our check.' }),
+    __param(0, (0, decorators_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", void 0)
+], ProviderController.prototype, "photo", null);
 __decorate([
     (0, common_1.Put)('online'),
     (0, decorators_1.RequirePermissions)('schedule.manage.own'),

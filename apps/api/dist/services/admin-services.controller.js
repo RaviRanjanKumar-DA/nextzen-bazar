@@ -16,12 +16,15 @@ exports.AdminServicesController = void 0;
 const common_1 = require("@nestjs/common");
 const swagger_1 = require("@nestjs/swagger");
 const shared_1 = require("@nextzen/shared");
+const zod_1 = require("zod");
 const decorators_1 = require("../access/decorators");
 const zod_pipe_1 = require("../common/zod.pipe");
 const admin_shop_controller_1 = require("../shop/admin-shop.controller");
 const bookings_service_1 = require("./bookings.service");
 const providers_service_1 = require("./providers.service");
 const service_catalog_service_1 = require("./service-catalog.service");
+/** `photo=1`: only those with a photo that waits for our check. */
+const workerListQuery = admin_shop_controller_1.vendorListQuery.extend({ photo: zod_1.z.literal('1').optional() });
 let AdminServicesController = class AdminServicesController {
     catalog;
     providers;
@@ -36,6 +39,9 @@ let AdminServicesController = class AdminServicesController {
     }
     decide(u, id, b) {
         return this.providers.decide(u.id, id, b);
+    }
+    photo(id, b) {
+        return this.providers.decidePhoto(id, b);
     }
     skills(id, b) {
         return this.providers.adminSkills(id, b.categoryIds);
@@ -75,9 +81,9 @@ exports.AdminServicesController = AdminServicesController;
 __decorate([
     (0, common_1.Get)('providers'),
     (0, decorators_1.RequirePermissions)('kyc.approve'),
-    __param(0, (0, common_1.Query)(new zod_pipe_1.ZodPipe(admin_shop_controller_1.vendorListQuery))),
+    __param(0, (0, common_1.Query)(new zod_pipe_1.ZodPipe(workerListQuery))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [void 0]),
     __metadata("design:returntype", void 0)
 ], AdminServicesController.prototype, "providerList", null);
 __decorate([
@@ -92,6 +98,17 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", void 0)
 ], AdminServicesController.prototype, "decide", null);
+__decorate([
+    (0, common_1.Post)('providers/:id/photo'),
+    (0, common_1.HttpCode)(200),
+    (0, decorators_1.RequirePermissions)('kyc.approve'),
+    (0, swagger_1.ApiOperation)({ summary: 'The photo shows the same person as the ID, or ask for another one' }),
+    __param(0, (0, common_1.Param)('id', common_1.ParseUUIDPipe)),
+    __param(1, (0, common_1.Body)(new zod_pipe_1.ZodPipe(shared_1.photoDecisionSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], AdminServicesController.prototype, "photo", null);
 __decorate([
     (0, common_1.Put)('providers/:id/skills'),
     (0, decorators_1.RequirePermissions)('kyc.approve'),

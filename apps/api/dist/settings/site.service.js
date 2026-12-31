@@ -20,6 +20,7 @@ const audit_service_1 = require("../audit/audit.service");
 const env_1 = require("../config/env");
 const prisma_service_1 = require("../prisma/prisma.service");
 const redis_module_1 = require("../redis/redis.module");
+const otp_service_1 = require("../auth/otp.service");
 const modules_service_1 = require("./modules.service");
 const KEY = 'site.contact';
 const CACHE = 'site:info';
@@ -37,12 +38,14 @@ let SiteService = class SiteService {
     redis;
     maintenance;
     modules;
-    constructor(prisma, audit, redis, maintenance, modules) {
+    otp;
+    constructor(prisma, audit, redis, maintenance, modules, otp) {
         this.prisma = prisma;
         this.audit = audit;
         this.redis = redis;
         this.maintenance = maintenance;
         this.modules = modules;
+        this.otp = otp;
     }
     async contact() {
         const row = await this.prisma.appSetting.findUnique({ where: { key: KEY } });
@@ -60,6 +63,7 @@ let SiteService = class SiteService {
             maintenance: await this.maintenance.get(),
             legal: await this.legal(),
             cities: await this.modules.cityModules(),
+            loginBy: await this.otp.via(),
         };
         // Short cache: maintenance/module changes also clear it straight away.
         await this.redis.set(CACHE, JSON.stringify(info), 'EX', 60);
@@ -119,6 +123,7 @@ exports.SiteService = SiteService = __decorate([
     __param(2, (0, common_1.Inject)(redis_module_1.REDIS)),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         audit_service_1.AuditService, Function, maintenance_service_1.MaintenanceService,
-        modules_service_1.ModulesService])
+        modules_service_1.ModulesService,
+        otp_service_1.OtpService])
 ], SiteService);
 //# sourceMappingURL=site.service.js.map

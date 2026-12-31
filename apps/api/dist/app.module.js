@@ -25,6 +25,7 @@ const accounts_module_1 = require("./accounts/accounts.module");
 const files_module_1 = require("./files/files.module");
 const services_module_1 = require("./services/services.module");
 const shop_module_1 = require("./shop/shop.module");
+const whatsapp_module_1 = require("./whatsapp/whatsapp.module");
 const directory_module_1 = require("./directory/directory.module");
 const env = (0, env_1.loadEnv)();
 let AppModule = class AppModule {
@@ -56,6 +57,7 @@ exports.AppModule = AppModule = __decorate([
             prisma_module_1.PrismaModule,
             redis_module_1.RedisModule,
             access_module_1.AccessModule,
+            whatsapp_module_1.WhatsappModule,
             alerts_module_1.AlertsModule,
             health_module_1.HealthModule,
             auth_module_1.AuthModule,

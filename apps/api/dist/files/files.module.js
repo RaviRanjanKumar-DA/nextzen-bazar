@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FilesModule = exports.FilesController = exports.FilesService = exports.PRODUCT_IMAGE = void 0;
+exports.FilesModule = exports.FilesController = exports.FilesService = exports.WORKER_PHOTO = exports.PRODUCT_IMAGE = void 0;
 const node_crypto_1 = require("node:crypto");
 const common_1 = require("@nestjs/common");
 const swagger_1 = require("@nestjs/swagger");
@@ -22,6 +22,8 @@ const prisma_service_1 = require("../prisma/prisma.service");
 const image_type_1 = require("./image-type");
 const storage_1 = require("./storage");
 exports.PRODUCT_IMAGE = 'product_image';
+exports.WORKER_PHOTO = 'worker_photo';
+const FOLDER = { [exports.PRODUCT_IMAGE]: 'products', [exports.WORKER_PHOTO]: 'workers' };
 let FilesService = class FilesService {
     prisma;
     storage;
@@ -29,11 +31,11 @@ let FilesService = class FilesService {
         this.prisma = prisma;
         this.storage = storage;
     }
-    async saveImage(ownerId, data) {
+    async saveImage(ownerId, data, purpose = exports.PRODUCT_IMAGE) {
         const mimeType = Buffer.isBuffer(data) ? (0, image_type_1.sniffImage)(data) : null;
         if (!Buffer.isBuffer(data) || !mimeType)
             throw new common_1.BadRequestException('Upload a JPG, PNG or WebP photo');
-        const key = `products/${(0, node_crypto_1.randomUUID)()}.${mimeType.split('/')[1]}`;
+        const key = `${FOLDER[purpose]}/${(0, node_crypto_1.randomUUID)()}.${mimeType.split('/')[1]}`;
         await this.storage.put(key, data, mimeType);
         return this.prisma.file.create({
             data: {
@@ -44,7 +46,7 @@ let FilesService = class FilesService {
                 mimeType,
                 sizeBytes: data.length,
                 sha256: (0, node_crypto_1.createHash)('sha256').update(data).digest('hex'),
-                purpose: exports.PRODUCT_IMAGE,
+                purpose,
             },
             select: { id: true },
         });
@@ -122,6 +124,7 @@ exports.FilesModule = FilesModule = __decorate([
             FilesService,
             { provide: storage_1.STORAGE, inject: [env_1.ENV], useFactory: (env) => (0, storage_1.createStorage)(env) },
         ],
+        exports: [FilesService],
     })
 ], FilesModule);
 //# sourceMappingURL=files.module.js.map

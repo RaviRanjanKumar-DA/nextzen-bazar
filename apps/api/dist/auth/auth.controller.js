@@ -40,7 +40,7 @@ let AuthController = class AuthController {
         this.audit = audit;
     }
     async requestOtp(body, req) {
-        const r = await this.otp.request(body.phone, body.channel, client(req).ip ?? 'unknown');
+        const r = await this.otp.request(body.phone, client(req).ip ?? 'unknown', body.locale);
         return { sent: true, phone: body.phone, ...r };
     }
     verifyOtp(body, req) {
@@ -110,8 +110,8 @@ __decorate([
     (0, common_1.HttpCode)(200),
     (0, decorators_1.Public)(),
     (0, decorators_1.RateLimit)({ limit: 20, windowSec: 60 }),
-    (0, swagger_1.ApiOperation)({ summary: 'Send a login code to a mobile number (SMS or WhatsApp)' }),
-    (0, swagger_1.ApiBody)({ schema: { example: { phone: '9876543210', channel: 'sms' } } }),
+    (0, swagger_1.ApiOperation)({ summary: 'Send a login code to a mobile number (WhatsApp or SMS)' }),
+    (0, swagger_1.ApiBody)({ schema: { example: { phone: '9876543210', locale: 'hi' } } }),
     __param(0, (0, common_1.Body)(new zod_pipe_1.ZodPipe(shared_1.otpRequestSchema))),
     __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),

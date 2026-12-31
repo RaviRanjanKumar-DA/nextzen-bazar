@@ -17,6 +17,7 @@ const node_crypto_1 = require("node:crypto");
 const common_1 = require("@nestjs/common");
 const env_1 = require("../config/env");
 const redis_module_1 = require("../redis/redis.module");
+const whatsapp_service_1 = require("../whatsapp/whatsapp.service");
 const sms_sender_1 = require("./sms.sender");
 const MAX_SENDS_PER_PHONE = 3; // per 10 minutes
 const MAX_SENDS_PER_IP = 10; // per hour
@@ -30,21 +31,32 @@ let OtpService = class OtpService {
     env;
     redis;
     sms;
+    whatsapp;
     log = new common_1.Logger('Otp');
-    constructor(env, redis, sms) {
+    constructor(env, redis, sms, whatsapp) {
         this.env = env;
         this.redis = redis;
         this.sms = sms;
+        this.whatsapp = whatsapp;
     }
-    async request(phone, channel, ip) {
-        if (this.env.SMS_PROVIDER === 'none')
+    /** WhatsApp as soon as it is connected in the admin area, else SMS if that is set up. */
+    async via() {
+        if (this.env.SMS_PROVIDER === 'mock')
+            return 'test';
+        if (await this.whatsapp.codesReady())
+            return 'whatsapp';
+        return this.env.SMS_PROVIDER === 'none' ? 'none' : 'sms';
+    }
+    async request(phone, ip, locale = 'hi') {
+        const via = await this.via();
+        if (via === 'none')
             throw new common_1.ServiceUnavailableException('Login by code is not available yet');
         if (await this.redis.exists(`otp:cooldown:${phone}`)) {
             throw new common_1.HttpException({ message: 'Please wait a few seconds before requesting another code' }, common_1.HttpStatus.TOO_MANY_REQUESTS);
         }
         await this.limit(`otp:rl:phone:${phone}`, MAX_SENDS_PER_PHONE, 600, 'Too many codes requested for this number. Try again in 10 minutes.');
         await this.limit(`otp:rl:ip:${ip}`, MAX_SENDS_PER_IP, 3600, 'Too many codes requested. Try again later.');
-        const code = this.env.SMS_PROVIDER === 'mock'
+        const code = via === 'test'
             ? this.env.OTP_MOCK_CODE
             : String((0, node_crypto_1.randomInt)(0, 10 ** this.env.OTP_LENGTH)).padStart(this.env.OTP_LENGTH, '0');
         await this.redis
@@ -54,14 +66,17 @@ let OtpService = class OtpService {
             .set(`otp:cooldown:${phone}`, '1', 'EX', RESEND_COOLDOWN_SEC)
             .exec();
         try {
-            await this.sms.sendOtp(phone, code, channel);
+            if (via === 'whatsapp')
+                await this.whatsapp.sendCode(phone, code, locale);
+            else
+                await this.sms.sendOtp(phone, code);
         }
         catch (e) {
             this.log.error(e.message);
             await this.redis.del(`otp:cooldown:${phone}`); // they may try again at once
             throw new common_1.BadGatewayException('We could not send the code. Please try again.');
         }
-        return { expiresInSec: this.env.OTP_TTL_SECONDS, resendInSec: RESEND_COOLDOWN_SEC };
+        return { via, expiresInSec: this.env.OTP_TTL_SECONDS, resendInSec: RESEND_COOLDOWN_SEC };
     }
     /** Throws 401 on a wrong/expired code; burns the code after MAX_ATTEMPTS wrong tries or on success. */
     async verify(phone, code) {
@@ -100,6 +115,6 @@ exports.OtpService = OtpService = __decorate([
     __param(0, (0, common_1.Inject)(env_1.ENV)),
     __param(1, (0, common_1.Inject)(redis_module_1.REDIS)),
     __param(2, (0, common_1.Inject)(sms_sender_1.SMS_SENDER)),
-    __metadata("design:paramtypes", [Object, Function, Object])
+    __metadata("design:paramtypes", [Object, Function, Object, whatsapp_service_1.WhatsappService])
 ], OtpService);
 //# sourceMappingURL=otp.service.js.map

@@ -602,6 +602,7 @@ let BookingsService = class BookingsService {
                 rating: (0, service_catalog_service_1.average)(p.ratingSum, p.ratingCount),
                 ratingCount: p.ratingCount,
                 experienceYears: p.experienceYears,
+                photoId: p.photoCheckedAt ? p.photoFileId : null,
             },
             visit: {
                 name: as === 'pool' ? b.visitName.split(' ')[0] : b.visitName,

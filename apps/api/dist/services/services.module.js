@@ -9,6 +9,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ServicesModule = void 0;
 const common_1 = require("@nestjs/common");
 const accounts_module_1 = require("../accounts/accounts.module");
+const files_module_1 = require("../files/files.module");
 const admin_services_controller_1 = require("./admin-services.controller");
 const bookings_service_1 = require("./bookings.service");
 const provider_controller_1 = require("./provider.controller");
@@ -21,7 +22,7 @@ let ServicesModule = class ServicesModule {
 exports.ServicesModule = ServicesModule;
 exports.ServicesModule = ServicesModule = __decorate([
     (0, common_1.Module)({
-        imports: [accounts_module_1.AccountsModule],
+        imports: [accounts_module_1.AccountsModule, files_module_1.FilesModule],
         controllers: [
             services_controller_1.ServicesController,
             services_controller_1.BookingsController,

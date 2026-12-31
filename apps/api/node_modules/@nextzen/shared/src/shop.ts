@@ -27,10 +27,24 @@ export const SHOP_CATEGORIES = [
   { slug: 'puja', nameEn: 'Puja & festive', nameHi: 'पूजा और त्योहार', icon: '🪔' },
   { slug: 'sports', nameEn: 'Sports & fitness', nameHi: 'खेल और फ़िटनेस', icon: '🏏' },
   { slug: 'hardware', nameEn: 'Hardware & tools', nameHi: 'हार्डवेयर और औज़ार', icon: '🔧' },
+  { slug: 'garden', nameEn: 'Farming & garden', nameHi: 'खेती और बागवानी', icon: '🌱' },
+  // Not gold or silver: those need a BIS hallmark, which the product form does not ask for.
+  {
+    slug: 'jewellery',
+    nameEn: 'Fashion jewellery & watches',
+    nameHi: 'आर्टिफ़िशियल गहने और घड़ियाँ',
+    icon: '⌚',
+  },
 ] as const;
 
 /** Not taken back just because the customer changed their mind. */
-export const NO_CHANGE_OF_MIND = ['grocery', 'fruits-vegetables', 'sweets-snacks', 'beauty'];
+export const NO_CHANGE_OF_MIND = [
+  'grocery',
+  'fruits-vegetables',
+  'sweets-snacks',
+  'beauty',
+  'garden',
+];
 
 export const MAX_QTY = 20; // of one variant per order
 export const MAX_CART_LINES = 50;
