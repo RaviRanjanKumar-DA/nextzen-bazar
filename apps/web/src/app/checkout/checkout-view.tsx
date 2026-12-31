@@ -1,10 +1,10 @@
 'use client';
 
-import { ApiError, formatINR, type AddressView, type OrderView } from '@nextzen/shared';
+import { ApiError, formatINR, type OrderView } from '@nextzen/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { AddressForm, AddressText } from '@/components/address-form';
+import { AddressPicker, useAddresses } from '@/components/address-picker';
 import { useCart } from '@/components/cart-provider';
 import { useI18n } from '@/components/i18n-provider';
 import { useSession } from '@/components/session-provider';
@@ -15,7 +15,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { apiMessage } from '@/lib/admin';
-import { useLoad, useLoggedIn } from '@/lib/use-load';
+import { useLoggedIn } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
 import { Totals } from '../cart/cart-view';
 import { useQuote } from '../cart/use-quote';
@@ -26,9 +26,8 @@ export function CheckoutView() {
   const router = useRouter();
   const loggedIn = useLoggedIn();
   const { ready, items, remove } = useCart();
-  const addresses = useLoad('addresses', (a) => a.get<AddressView[]>('/addresses'));
-  const [picked, setPicked] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const addresses = useAddresses();
+  const { list, address } = addresses;
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -39,8 +38,6 @@ export function CheckoutView() {
     checkoutId.current = crypto.randomUUID();
   }, []);
 
-  const list = addresses.data;
-  const address = list?.find((a) => a.id === picked) ?? list?.[0];
   const { quote, error: quoteError, reload } = useQuote(address?.city ?? null);
 
   async function place() {
@@ -85,7 +82,6 @@ export function CheckoutView() {
         </EmptyState>
       </div>
     );
-  const showForm = adding || !list?.length;
   return (
     <div className="mx-auto grid max-w-6xl items-start gap-4 px-4 py-6 lg:grid-cols-[1fr_22rem]">
       <div className="flex flex-col gap-4">
@@ -93,44 +89,7 @@ export function CheckoutView() {
         {addresses.error && <Notice kind="error">{addresses.error}</Notice>}
         <Card className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">1. {t('checkout.deliverTo')}</h2>
-          {!showForm &&
-            list?.map((a) => (
-              <label
-                key={a.id}
-                className={cn(
-                  'flex cursor-pointer gap-3 rounded-md border p-3',
-                  a.id === address?.id ? 'border-primary bg-surface-alt' : 'border-border',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="address"
-                  checked={a.id === address?.id}
-                  onChange={() => setPicked(a.id)}
-                  className="mt-1 size-4 shrink-0"
-                />
-                <AddressText a={a} />
-              </label>
-            ))}
-          {showForm ? (
-            <AddressForm
-              onSaved={(a) => {
-                setPicked(a.id);
-                setAdding(false);
-                void addresses.reload();
-              }}
-              {...(list?.length ? { onCancel: () => setAdding(false) } : {})}
-            />
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={() => setAdding(true)}
-            >
-              {t('address.add')}
-            </Button>
-          )}
+          <AddressPicker {...addresses} />
         </Card>
         <Card className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">2. {t('checkout.pay')}</h2>
@@ -184,7 +143,12 @@ export function CheckoutView() {
                 {t('checkout.codLimit', { amount: formatINR(quote.cod.maxPaise) })}
               </Notice>
             ) : (
-              <Button size="lg" block disabled={busy || showForm} onClick={() => void place()}>
+              <Button
+                size="lg"
+                block
+                disabled={busy || addresses.adding}
+                onClick={() => void place()}
+              >
                 {busy
                   ? t('common.loading')
                   : t('checkout.place', { amount: formatINR(quote.totalPaise) })}

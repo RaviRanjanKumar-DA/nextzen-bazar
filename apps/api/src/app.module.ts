@@ -12,6 +12,7 @@ import { AdminModule } from './admin/admin.module';
 import { SettingsModule } from './settings/settings.module';
 import { AddressesModule } from './addresses/addresses.module';
 import { FilesModule } from './files/files.module';
+import { ServicesModule } from './services/services.module';
 import { ShopModule } from './shop/shop.module';
 import { DirectoryModule } from './directory/directory.module';
 
@@ -50,6 +51,7 @@ const env = loadEnv();
     AddressesModule,
     FilesModule,
     ShopModule,
+    ServicesModule,
     DirectoryModule,
   ],
 })

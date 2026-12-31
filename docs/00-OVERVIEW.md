@@ -136,7 +136,7 @@ Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                
 
 **Key design rules**
 
-- **One `orders` table for everything you pay for** (product order, service booking, doctor appointment, rental, ticket, govt application) with a `module` field → one "My Orders & Bookings" page and one payment/refund flow.
+- **Shop orders and service bookings have their own tables** (`orders`, `bookings`) because their steps differ (stock and packing vs. a worker and a time slot). Both use the same payment method, payment status and commission fields, so payments and payouts can treat them alike, and the customer switches between them on one screen.
 - **Money in paise (integers)**, never decimals. **Times stored in UTC, shown in IST.**
 - **Ledger-based wallet** — balance is calculated from transactions, never edited directly.
 - **Webhooks are idempotent** — each incoming payment/WhatsApp event is stored once and processed once.

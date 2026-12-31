@@ -145,20 +145,22 @@ model User {
   devices         Device[]
   roles           UserRole[]
   consents        Consent[]
-  kycDocuments    KycDocument[]   @relation("KycOwner")
-  kycReviewed     KycDocument[]   @relation("KycReviewer")
+  kycDocuments    KycDocument[]    @relation("KycOwner")
+  kycReviewed     KycDocument[]    @relation("KycReviewer")
   addresses       Address[]
   files           File[]
   wallet          Wallet?
   notifications   Notification[]
-  tickets         SupportTicket[] @relation("TicketCustomer")
-  ticketsAssigned SupportTicket[] @relation("TicketAgent")
+  tickets         SupportTicket[]  @relation("TicketCustomer")
+  ticketsAssigned SupportTicket[]  @relation("TicketAgent")
   ticketMessages  TicketMessage[]
   auditLogs       AuditLog[]
   vendor          Vendor?
   cartItems       CartItem[]
   orders          Order[]
   productReviews  ProductReview[]
+  serviceProvider ServiceProvider?
+  bookings        Booking[]
 
   @@index([status])
   @@map("users")
@@ -343,6 +345,8 @@ model City {
   vendors      Vendor[]
   orders       Order[]
   listings     DirectoryListing[]
+  providers    ServiceProvider[]
+  bookings     Booking[]
 
   @@index([state])
   @@map("cities")
@@ -778,6 +782,178 @@ model ProductReview {
 
   @@index([productId, createdAt])
   @@map("product_reviews")
+}
+
+// ───────────────────────── Home services ─────────────────────────
+
+enum BookingStatus {
+  requested // waiting for a worker to take it
+  assigned
+  on_the_way
+  in_progress
+  completed
+  cancelled
+}
+
+model ServiceCategory {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug      String  @unique @db.VarChar(60)
+  nameEn    String  @map("name_en") @db.VarChar(80)
+  nameHi    String  @map("name_hi") @db.VarChar(80)
+  icon      String  @default("🛠️") @db.VarChar(16)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  services  Service[]
+  providers ProviderSkill[]
+  bookings  Booking[]
+
+  @@map("service_categories")
+}
+
+/// A job at a fixed price, set by staff (the same for every worker).
+model Service {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug       String  @unique @db.VarChar(80)
+  categoryId String  @map("category_id") @db.Uuid
+  nameEn     String  @map("name_en") @db.VarChar(100)
+  nameHi     String  @map("name_hi") @db.VarChar(100)
+  detailsEn  String? @map("details_en") @db.VarChar(400)
+  detailsHi  String? @map("details_hi") @db.VarChar(400)
+  pricePaise Int     @map("price_paise")
+  minutes    Int
+  sortOrder  Int     @default(0) @map("sort_order")
+  isActive   Boolean @default(true) @map("is_active")
+
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
+
+  @@index([categoryId, isActive])
+  @@map("services")
+}
+
+/// A worker. One per user; the "service_provider" role is given on approval.
+model ServiceProvider {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String       @unique @map("user_id") @db.Uuid
+  name            String       @db.VarChar(120)
+  about           String?      @db.VarChar(500)
+  phone           String       @db.VarChar(15)
+  cityId          String       @map("city_id") @db.Uuid
+  addressLine     String       @map("address_line") @db.VarChar(250)
+  pincode         String       @db.Char(6)
+  experienceYears Int          @default(0) @map("experience_years")
+  status          VendorStatus @default(pending)
+  statusReason    String?      @map("status_reason") @db.VarChar(255)
+  isOnline        Boolean      @default(true) @map("is_online") // worker's own "taking jobs" switch
+  idCheckedAt     DateTime?    @map("id_checked_at") // staff saw the photo ID
+  ratingSum       Int          @default(0) @map("rating_sum")
+  ratingCount     Int          @default(0) @map("rating_count")
+  jobsDone        Int          @default(0) @map("jobs_done")
+  approvedAt      DateTime?    @map("approved_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  city     City            @relation(fields: [cityId], references: [id])
+  skills   ProviderSkill[]
+  bookings Booking[]
+
+  @@index([cityId, status])
+  @@index([status, createdAt])
+  @@map("service_providers")
+}
+
+model ProviderSkill {
+  providerId String @map("provider_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+
+  provider ServiceProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  category ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([providerId, categoryId])
+  @@index([categoryId])
+  @@map("provider_skills")
+}
+
+/// One visit by one worker. Names, prices and the address are copied in, like orders.
+model Booking {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number           Int           @unique @default(autoincrement()) // shown as NS100001
+  requestId        String        @unique @map("request_id") @db.Uuid // made by the client; stops double bookings
+  customerId       String        @map("customer_id") @db.Uuid
+  cityId           String        @map("city_id") @db.Uuid
+  categoryId       String        @map("category_id") @db.Uuid
+  providerId       String?       @map("provider_id") @db.Uuid // null until a worker takes it
+  status           BookingStatus @default(requested)
+  statusReason     String?       @map("status_reason") @db.VarChar(255)
+  slotStart        DateTime      @map("slot_start")
+  slotEnd          DateTime      @map("slot_end") // the worker is busy until then
+  minutes          Int
+  paymentMethod    PaymentMethod @default(cod) @map("payment_method")
+  paymentStatus    PaymentStatus @default(pending) @map("payment_status")
+  subtotalPaise    Int           @map("subtotal_paise")
+  extraPaise       Int           @default(0) @map("extra_paise") // parts or more work, agreed at the home
+  extraNote        String?       @map("extra_note") @db.VarChar(200)
+  totalPaise       Int           @map("total_paise")
+  commissionPaise  Int           @map("commission_paise") // on the subtotal only
+  visitName        String        @map("visit_name") @db.VarChar(120)
+  visitPhone       String        @map("visit_phone") @db.VarChar(15)
+  visitAddress     String        @map("visit_address") @db.VarChar(600)
+  visitPincode     String        @map("visit_pincode") @db.Char(6)
+  note             String?       @db.VarChar(300)
+  /// The customer tells this when the work is done. A changed extra charge makes a new code.
+  finishCode       String        @map("finish_code") @db.Char(4)
+  finishCodeMisses Int           @default(0) @map("finish_code_misses")
+  rating           Int?
+  comment          String?       @db.VarChar(1000)
+  ratedAt          DateTime?     @map("rated_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  completedAt      DateTime?     @map("completed_at")
+
+  customer User             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  city     City             @relation(fields: [cityId], references: [id])
+  category ServiceCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  provider ServiceProvider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
+  events   BookingEvent[]
+
+  @@index([customerId, createdAt])
+  @@index([providerId, status, slotStart])
+  @@index([cityId, status, slotStart])
+  @@index([categoryId, ratedAt])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId  String  @map("booking_id") @db.Uuid
+  serviceId  String? @map("service_id") @db.Uuid
+  nameEn     String  @map("name_en") @db.VarChar(100)
+  nameHi     String  @map("name_hi") @db.VarChar(100)
+  pricePaise Int     @map("price_paise")
+  qty        Int
+
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@map("booking_items")
+}
+
+model BookingEvent {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId String        @map("booking_id") @db.Uuid
+  status    BookingStatus
+  note      String?       @db.VarChar(255)
+  actorId   String?       @map("actor_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_events")
 }
 
 // ───────────────────────── Platform settings ─────────────────────────

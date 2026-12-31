@@ -3,18 +3,19 @@ import Link from 'next/link';
 import { createTranslator } from '@nextzen/i18n';
 import { MODULES, SHOP_CATEGORIES, type ProductCard } from '@nextzen/shared';
 import { JsonLd } from '@/components/json-ld';
+import { ServiceGrid } from '@/components/services/category-grid';
 import { ProductGrid } from '@/components/shop/product-grid';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { getCity } from '@/lib/city';
 import { getLocale } from '@/lib/locale';
 import { buildMetadata, serviceListJsonLd, webPageJsonLd } from '@/lib/seo';
+import { getServiceCategories } from '@/lib/services-api';
 import { getCategories, getProducts } from '@/lib/shop-api';
 import { cityName, shopHref } from '@/lib/shop-utils';
 import { getSiteInfo } from '@/lib/site';
 
 const SERVICES = [
-  ['home_services', '🛠️'],
   ['health', '🩺'],
   ['rental', '🛵'],
   ['travel', '🚌'],
@@ -40,8 +41,9 @@ export default async function HomePage() {
   const t = createTranslator(locale);
   const here = await getCity(await getSiteInfo());
   const city = cityName(here, locale);
-  const [categories, popular, newest] = await Promise.all([
+  const [categories, services, popular, newest] = await Promise.all([
     getCategories(),
+    getServiceCategories(here.slug),
     getProducts({ city: here.slug, sort: 'popular', inStock: '1', pageSize: '8' }),
     getProducts({ city: here.slug, sort: 'newest', inStock: '1', pageSize: '8' }),
   ]);
@@ -116,6 +118,21 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      {!!services?.length && (
+        <section>
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-2xl font-bold">{t('modules.home_services')}</h2>
+            <Link
+              href="/services"
+              className="font-semibold whitespace-nowrap text-primary hover:underline"
+            >
+              {t('common.viewAll')}
+            </Link>
+          </div>
+          <ServiceGrid items={services} locale={locale} />
+        </section>
+      )}
+
       <section className="rounded-xl bg-surface-alt p-5 sm:p-8">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-2xl font-bold">{t('directory.heading', { city })}</h2>
@@ -147,7 +164,7 @@ export default async function HomePage() {
       <section>
         <h2 className="mb-1 text-2xl font-bold">{t('home.servicesTitle')}</h2>
         <p className="mb-3 text-text-muted">{t('home.servicesSoon')}</p>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {SERVICES.map(([m, icon]) => (
             <li
               key={m}

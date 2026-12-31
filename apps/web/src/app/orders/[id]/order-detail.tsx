@@ -7,81 +7,24 @@ import {
   OPEN_ORDER,
   ORDER_FLOW,
   telLink,
-  type OrderItemView,
   type OrderView,
 } from '@nextzen/shared';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n-provider';
+import { RateForm } from '@/components/rate-form';
 import { useSession } from '@/components/session-provider';
 import { ProductImage, StatusChip } from '@/components/shop/bits';
 import { ReasonForm } from '@/components/shop/reason-form';
+import { Steps } from '@/components/steps';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { formatPhone } from '@/lib/auth-utils';
 import { useAction, useLoad, useLoggedIn } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
 
 const REFRESH_MS = 20_000;
-
-function ReviewForm({
-  order,
-  item,
-  onDone,
-}: {
-  order: string;
-  item: OrderItemView;
-  onDone: (o: OrderView) => void;
-}) {
-  const { t } = useI18n();
-  const { api } = useSession();
-  const { busy, error, run } = useAction();
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void run(async () =>
-      onDone(
-        await api.post<OrderView>(`/orders/${order}/items/${item.id}/review`, { rating, comment }),
-      ),
-    );
-  };
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
-      <div role="radiogroup" aria-label={t('orders.rate')} className="flex items-center gap-1">
-        <span className="text-sm text-text-muted">{t('orders.rate')}</span>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={rating === n}
-            aria-label={t('shop.ratingOf', { rating: n })}
-            onClick={() => setRating(n)}
-            className={cn('px-1 text-2xl', n <= rating ? 'text-accent' : 'text-border')}
-          >
-            ★
-          </button>
-        ))}
-      </div>
-      {rating > 0 && (
-        <div className="flex gap-2">
-          <Input
-            aria-label={t('orders.comment')}
-            placeholder={t('orders.comment')}
-            maxLength={1000}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
-          <Button disabled={busy}>{t('orders.send')}</Button>
-        </div>
-      )}
-      {error && <Notice kind="error">{error}</Notice>}
-    </form>
-  );
-}
 
 export function OrderDetail({ id }: { id: string }) {
   const { t, locale } = useI18n();
@@ -124,45 +67,14 @@ export function OrderDetail({ id }: { id: string }) {
 
       {at >= 0 ? (
         <Card>
-          <ol className="grid grid-cols-5 text-center text-xs sm:text-sm">
-            {ORDER_FLOW.map((s, i) => {
-              const e = o.events.find((x) => x.status === s);
-              return (
-                <li key={s} className="relative flex flex-col items-center gap-1">
-                  {i > 0 && (
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'absolute top-3 right-1/2 h-1 w-full',
-                        i <= at ? 'bg-success' : 'bg-border',
-                      )}
-                    />
-                  )}
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'relative z-1 flex size-7 items-center justify-center rounded-full font-bold text-surface',
-                      i <= at ? 'bg-success' : 'bg-border',
-                    )}
-                  >
-                    {i <= at ? '✓' : ''}
-                  </span>
-                  <span className={i <= at ? 'font-semibold' : 'text-text-muted'}>
-                    {t(`orders.${s}`)}
-                  </span>
-                  {e && (
-                    <span className="text-text-muted">
-                      {new Intl.DateTimeFormat('en-IN', {
-                        timeZone: 'Asia/Kolkata',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      }).format(new Date(e.createdAt))}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <Steps
+            at={at}
+            steps={ORDER_FLOW.map((k) => ({
+              key: k,
+              label: t(`orders.${k}`),
+              time: o.events.find((e) => e.status === k)?.createdAt,
+            }))}
+          />
         </Card>
       ) : (
         <Card>
@@ -215,7 +127,14 @@ export function OrderDetail({ id }: { id: string }) {
                       {t('orders.youRated', { rating: i.rating })}
                     </span>
                   ) : (
-                    <ReviewForm order={o.id} item={i} onDone={setData} />
+                    <RateForm
+                      label={t('orders.rate')}
+                      onSend={async (r) =>
+                        setData(
+                          await api.post<OrderView>(`/orders/${o.id}/items/${i.id}/review`, r),
+                        )
+                      }
+                    />
                   ))}
               </div>
             </li>

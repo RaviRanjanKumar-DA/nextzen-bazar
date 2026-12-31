@@ -30,12 +30,13 @@ import { ShopSettingsService } from './shop-settings.service';
 import { productListQuery, type ProductListQuery } from './vendor.controller';
 import { VendorsService } from './vendors.service';
 
-const vendorListQuery = z.object({
+export const vendorListQuery = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(['pending', 'approved', 'rejected', 'suspended']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
+export type VendorListQuery = z.output<typeof vendorListQuery>;
 const blockedBody = z.object({ blocked: z.boolean() }).strict();
 
 @ApiTags('admin')
@@ -50,7 +51,7 @@ export class AdminShopController {
 
   @Get('vendors')
   @RequirePermissions('kyc.approve')
-  vendorList(@Query(new ZodPipe(vendorListQuery)) q: z.output<typeof vendorListQuery>) {
+  vendorList(@Query(new ZodPipe(vendorListQuery)) q: VendorListQuery) {
     return this.vendors.adminList(q);
   }
 

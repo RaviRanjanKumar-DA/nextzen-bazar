@@ -8,3 +8,4 @@ export * from './site.js';
 export * from './business.js';
 export * from './shop.js';
 export * from './directory.js';
+export * from './services.js';

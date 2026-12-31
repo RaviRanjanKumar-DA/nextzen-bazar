@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { PAGE_SLUGS } from '@nextzen/shared';
+import { LAUNCH_CITIES, PAGE_SLUGS } from '@nextzen/shared';
 import { getDirectoryCities, getDirectorySummary } from '@/lib/directory';
 import { pageHref } from '@/lib/pages';
 import { absoluteUrl } from '@/lib/seo';
 import { getShopSitemap } from '@/lib/shop-api';
+import { getServiceCategories } from '@/lib/services-api';
 import { getPage } from '@/lib/site';
 
 /** City directory pages: each city and each of its categories. Empty if the API is down. */
@@ -25,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     PAGE_SLUGS.map(async (slug) => ({ slug, page: await getPage(slug) })),
   );
   const shop = await getShopSitemap();
+  const services = (await getServiceCategories(LAUNCH_CITIES[0].slug)) ?? [];
   const links = (path: string, rows: { slug: string; updatedAt: string }[] = []) =>
     rows.map((r) => ({
       url: absoluteUrl(`${path}/${r.slug}`),
@@ -35,6 +37,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl('/'), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/shop'), changeFrequency: 'daily', priority: 0.9 },
+    ...['/services', ...services.map((c) => `/services/${c.slug}`)].map((path) => ({
+      url: absoluteUrl(path),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    { url: absoluteUrl('/work'), changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluteUrl('/sell'), changeFrequency: 'monthly', priority: 0.6 },
     ...links('/shop/p', shop?.products),
     ...links('/shop/store', shop?.shops),

@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { SHOP_CATEGORIES } from '@nextzen/shared';
+import { SERVICE_CATEGORIES, SHOP_CATEGORIES } from '@nextzen/shared';
 import { hashPassword } from '../auth/password';
 import { loadEnv } from '../config/env';
 import {
@@ -83,6 +83,33 @@ export async function seed(
       update: {},
       create: { ...c, sortOrder: (i + 1) * 10 },
     });
+
+  // Home services catalogue (names, prices and minutes an admin has changed are kept)
+  for (const [i, { services, ...c }] of SERVICE_CATEGORIES.entries()) {
+    const { id: categoryId } = await prisma.serviceCategory.upsert({
+      where: { slug: c.slug },
+      update: {},
+      create: { ...c, sortOrder: (i + 1) * 10 },
+    });
+    for (const [j, s] of services.entries()) {
+      const [slug, nameEn, nameHi, rupees, minutes, detailsEn, detailsHi] = s;
+      await prisma.service.upsert({
+        where: { slug },
+        update: {},
+        create: {
+          slug,
+          categoryId,
+          nameEn,
+          nameHi,
+          detailsEn,
+          detailsHi,
+          pricePaise: rupees * 100,
+          minutes,
+          sortOrder: (j + 1) * 10,
+        },
+      });
+    }
+  }
 
   // Notification templates
   for (const t of TEMPLATES) {
