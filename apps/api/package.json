@@ -13,6 +13,7 @@
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "db:seed": "node dist/db/seed.js",
+    "db:demo": "node dist/db/demo.js",
     "db:studio": "dotenv -e ../../.env -- prisma studio --port 5555",
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset --force --skip-seed"
   },

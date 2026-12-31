@@ -1,7 +1,9 @@
 import type { Messages } from '../types.js';
+import { shopHi } from './shop.hi.js';
 
 /** Hindi strings. Typed as Messages, so a missing or extra key is a compile error. */
 export const hi: Messages = {
+  ...shopHi,
   app: {
     name: 'NextZen Bazar',
     tagline: 'खरीदारी और सेवाएँ — सब एक ही जगह',
@@ -45,7 +47,21 @@ export const hi: Messages = {
     servicesSection: 'सेवाएँ',
     comingSoon: '{{city}} में जल्द आ रहा है',
     liveIn: 'अब {{city}} में उपलब्ध',
-    cityPatna: 'पटना',
+    launchCities: 'बेतिया और मोतिहारी',
+    heroCity: 'अब {{city}}, चंपारण में',
+    heroTitle: 'आपका लोकल बाज़ार, अब ऑनलाइन',
+    heroText: 'अपने ही शहर की दुकानों से मँगाएँ। सामान घर पहुँचने पर पैसे दें।',
+    startShopping: 'खरीदारी शुरू करें',
+    popularIn: '{{city}} में लोकप्रिय',
+    newIn: '{{city}} में नया',
+    servicesTitle: 'सेवाएँ',
+    servicesSoon: 'ये सेवाएँ हम आगे ला रहे हैं।',
+    trustCod: 'डिलीवरी पर भुगतान',
+    trustCodText: 'पहले सामान देखें, फिर नकद या UPI से पैसे दें।',
+    trustLocal: 'जानी-पहचानी दुकानें',
+    trustLocalText: 'हर दुकान आपके शहर की है और बेचने से पहले जाँची जाती है।',
+    trustCode: 'सुरक्षित डिलीवरी कोड',
+    trustCodeText: 'आपके 4 अंकों का कोड बताने के बाद ही ऑर्डर पूरा होता है।',
     whatDoYouNeed: 'आज आपको क्या चाहिए?',
     soon: 'जल्द',
     assistantTitle: 'नेक्स्टज़ेन सहायक',
@@ -312,15 +328,16 @@ export const hi: Messages = {
   },
   seo: {
     description:
-      'NextZen Bazar बिहार का अपना सुपर-ऐप: ऑनलाइन खरीदारी करें और घर की सेवाएँ, स्वास्थ्य, वाहन किराया, यात्रा, सरकारी काग़ज़ात में मदद और बहुत कुछ बुक करें, हिन्दी या अंग्रेज़ी में। पटना से शुरुआत।',
+      'NextZen Bazar बिहार का अपना सुपर-ऐप: ऑनलाइन खरीदारी करें और घर की सेवाएँ, स्वास्थ्य, वाहन किराया, यात्रा, सरकारी काग़ज़ात में मदद और बहुत कुछ बुक करें, हिन्दी या अंग्रेज़ी में। बेतिया और मोतिहारी से शुरुआत।',
     keywords:
-      'NextZen Bazar, बिहार ऑनलाइन शॉपिंग, पटना ऑनलाइन शॉपिंग, पटना होम सर्विस, ऑनलाइन सेवा बुकिंग, लोकल बाज़ार, हिन्दी शॉपिंग ऐप, online shopping Bihar, home services Patna',
+      'NextZen Bazar, बिहार ऑनलाइन शॉपिंग, बेतिया ऑनलाइन शॉपिंग, मोतिहारी ऑनलाइन शॉपिंग, ऑनलाइन सेवा बुकिंग, लोकल बाज़ार, हिन्दी शॉपिंग ऐप, online shopping Bihar, online shopping Bettiah, online shopping Motihari',
     homeDescription:
-      'लोकल दुकानों से खरीदारी करें और भरोसेमंद होम सर्विस, स्वास्थ्य, वाहन किराया, यात्रा और सरकारी काग़ज़ात में मदद बुक करें, एक खाते और एक वॉलेट से। जल्द ही पटना, बिहार में।',
+      'बेतिया और मोतिहारी की लोकल दुकानों से किराना, कपड़े, मोबाइल और बहुत कुछ मँगाएँ, कैश ऑन डिलीवरी के साथ।',
     loginDescription:
       'अपने मोबाइल नंबर से NextZen Bazar में लॉग इन या साइन अप करें। खरीदारी और सेवाओं के लिए एक ही खाता।',
     accountDescription: 'अपनी NextZen Bazar प्रोफ़ाइल, पासवर्ड, 2-चरण सत्यापन और डिवाइस सँभालें।',
     adminDescription: 'NextZen Bazar एडमिन कंसोल।',
-    pageKeywords: 'NextZen Bazar {{title}}, {{title}}, NextZen Bazar नीति, NextZen Bazar पटना',
+    pageKeywords:
+      'NextZen Bazar {{title}}, {{title}}, NextZen Bazar नीति, NextZen Bazar बेतिया, NextZen Bazar मोतिहारी',
   },
 };

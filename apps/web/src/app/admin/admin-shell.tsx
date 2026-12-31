@@ -11,6 +11,10 @@ import { cn } from '@/lib/utils';
 
 const TABS = [
   { href: '/admin', key: 'admin.dashboard', perm: 'users.read.all' },
+  { href: '/admin/orders', key: 'adminShop.orders', perm: 'orders.read.all' },
+  { href: '/admin/vendors', key: 'adminShop.vendors', perm: 'kyc.approve' },
+  { href: '/admin/products', key: 'adminShop.products', perm: 'catalog.manage.all' },
+  { href: '/admin/shop', key: 'adminShop.settings', perm: 'catalog.manage.all' },
   { href: '/admin/users', key: 'admin.users', perm: 'users.read.all' },
   { href: '/admin/roles', key: 'admin.roles', perm: 'users.read.all' },
   { href: '/admin/activity', key: 'admin.activity', perm: 'audit.read' },

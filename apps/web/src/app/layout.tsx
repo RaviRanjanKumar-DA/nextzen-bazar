@@ -7,7 +7,10 @@ import { JsonLd } from '@/components/json-ld';
 import { MaintenanceGate } from '@/components/maintenance-gate';
 import { SessionProvider } from '@/components/session-provider';
 import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { BottomNav, SiteHeader } from '@/components/site-header';
+import { CartProvider } from '@/components/cart-provider';
+import { CityProvider } from '@/components/city-provider';
+import { getCity, liveCities } from '@/lib/city';
 import { getSiteInfo } from '@/lib/site';
 import { REFRESH_COOKIE } from '@/lib/auth-utils';
 import { getLocale } from '@/lib/locale';
@@ -63,11 +66,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <I18nProvider locale={locale}>
           <SessionProvider hasSession={hasSession}>
-            <SiteHeader />
-            <main className="flex-1">
-              <MaintenanceGate maintenance={site?.maintenance ?? null}>{children}</MaintenanceGate>
-            </main>
-            <SiteFooter locale={locale} site={site} />
+            <CityProvider city={await getCity(site)} cities={liveCities(site)}>
+              <CartProvider>
+                <SiteHeader />
+                <main className="flex-1">
+                  <MaintenanceGate maintenance={site?.maintenance ?? null}>
+                    {children}
+                  </MaintenanceGate>
+                </main>
+                <SiteFooter locale={locale} site={site} />
+                <BottomNav />
+              </CartProvider>
+            </CityProvider>
           </SessionProvider>
         </I18nProvider>
       </body>

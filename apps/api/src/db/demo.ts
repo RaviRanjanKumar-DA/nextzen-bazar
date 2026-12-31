@@ -1,0 +1,152 @@
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../app.module';
+import { loadEnv } from '../config/env';
+import { PrismaService } from '../prisma/prisma.service';
+import { VendorsService } from '../shop/vendors.service';
+
+/**
+ * CLI: `pnpm --filter @nextzen/api db:demo` — made-up shops and products to try the site on your
+ * own PC. Every shop name says "(Demo)". Refuses to run in production, and runs only once.
+ */
+type Item = [
+  name: string,
+  nameHi: string,
+  category: string,
+  variants: [label: string, mrp: number, price: number, stock: number][],
+];
+const SHOPS: { phone: string; name: string; city: string; pincode: string; items: Item[] }[] = [
+  {
+    phone: '+919999900011',
+    name: 'Champaran Kirana (Demo)',
+    city: 'bettiah',
+    pincode: '845438',
+    items: [
+      [
+        'Chakki Fresh Atta',
+        'चक्की आटा',
+        'grocery',
+        [
+          ['5 kg', 260, 235, 40],
+          ['10 kg', 510, 455, 25],
+        ],
+      ],
+      ['Marcha Chura', 'मर्चा चूड़ा', 'grocery', [['1 kg', 140, 120, 30]]],
+      [
+        'Mustard Oil',
+        'सरसों का तेल',
+        'grocery',
+        [
+          ['1 L', 185, 169, 50],
+          ['5 L', 900, 829, 10],
+        ],
+      ],
+      ['Masoor Dal', 'मसूर दाल', 'grocery', [['1 kg', 120, 99, 60]]],
+      ['Alphonso Mango', 'आम', 'fruits-vegetables', [['1 kg', 180, 150, 4]]],
+      ['Silao Khaja', 'सिलाव खाजा', 'sweets-snacks', [['500 g', 200, 180, 15]]],
+    ],
+  },
+  {
+    phone: '+919999900012',
+    name: 'Naya Bazar Fashion (Demo)',
+    city: 'bettiah',
+    pincode: '845438',
+    items: [
+      [
+        'Cotton Kurta for Men',
+        'सूती कुर्ता',
+        'fashion',
+        [
+          ['M', 899, 549, 8],
+          ['L', 899, 549, 6],
+          ['XL', 949, 599, 0],
+        ],
+      ],
+      ['Printed Cotton Saree', 'सूती साड़ी', 'fashion', [['Free size', 1299, 799, 12]]],
+      [
+        'Running Shoes',
+        'दौड़ने के जूते',
+        'footwear',
+        [
+          ['8', 1499, 899, 5],
+          ['9', 1499, 899, 3],
+        ],
+      ],
+    ],
+  },
+  {
+    phone: '+919999900013',
+    name: 'Motihari Mobile Point (Demo)',
+    city: 'motihari',
+    pincode: '845401',
+    items: [
+      ['Fast Charger 20W', 'फ़ास्ट चार्जर', 'mobiles', [['White', 799, 449, 20]]],
+      ['Bluetooth Earphones', 'ब्लूटूथ ईयरफ़ोन', 'mobiles', [['Black', 1999, 999, 9]]],
+      ['LED Bulb 9W', 'एलईडी बल्ब', 'electronics', [['Pack of 2', 240, 175, 35]]],
+      ['Steel Kadhai', 'स्टील कड़ाही', 'home-kitchen', [['24 cm', 950, 699, 7]]],
+    ],
+  },
+];
+
+async function main(): Promise<void> {
+  if (loadEnv().NODE_ENV === 'production') throw new Error('Demo data is not for a live server');
+  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
+  try {
+    const prisma = app.get(PrismaService);
+    const vendors = app.get(VendorsService);
+    const owner = await prisma.user.findFirstOrThrow({
+      where: { roles: { some: { role: { key: 'super_admin' } } } },
+    });
+    const customer = await prisma.role.findUniqueOrThrow({ where: { key: 'customer' } });
+    const categories = new Map((await prisma.category.findMany()).map((c) => [c.slug, c.id]));
+    for (const s of SHOPS) {
+      if (await prisma.user.findUnique({ where: { phone: s.phone } })) continue;
+      const user = await prisma.user.create({
+        data: {
+          phone: s.phone,
+          name: 'Demo Seller',
+          phoneVerifiedAt: new Date(),
+          identities: { create: { provider: 'phone', providerId: s.phone } },
+          wallet: { create: {} },
+          roles: { create: { roleId: customer.id } },
+        },
+      });
+      const { vendor } = await vendors.apply(user.id, {
+        shopName: s.name,
+        ownerName: 'Demo Seller',
+        phone: s.phone,
+        city: s.city,
+        addressLine: 'Main Road (demo address)',
+        pincode: s.pincode,
+        description: 'Made-up shop for testing.',
+        gstin: undefined,
+        fssai: undefined,
+      });
+      await vendors.decide(owner.id, vendor.id, { status: 'approved' });
+      const row = await vendors.require(user.id, true);
+      for (const [name, nameHi, category, variants] of s.items)
+        await vendors.saveProduct(row, {
+          name,
+          nameHi,
+          brand: undefined,
+          description: undefined,
+          categoryId: categories.get(category)!,
+          status: 'active',
+          imageIds: [],
+          variants: variants.map(([label, mrp, price, stock]) => ({
+            label,
+            mrpPaise: mrp * 100,
+            pricePaise: price * 100,
+            stock,
+          })),
+        });
+    }
+    console.warn('Demo shops ready. Log in as a demo seller with +919999900011 and the test code.');
+  } finally {
+    await app.close();
+  }
+}
+
+main().catch((e: unknown) => {
+  console.error(e);
+  process.exitCode = 1;
+});

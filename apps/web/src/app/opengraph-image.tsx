@@ -46,7 +46,7 @@ export default async function OpengraphImage() {
           fontWeight: 700,
         }}
       >
-        Coming soon to Patna, Bihar
+        Bettiah and Motihari, Bihar
       </div>
     </div>,
     size,

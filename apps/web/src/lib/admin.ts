@@ -7,6 +7,9 @@ export const ADMIN_PERMISSIONS = [
   'settings.manage',
   'ai.manage',
   'audit.read',
+  'orders.read.all',
+  'kyc.approve',
+  'catalog.manage.all',
 ];
 
 /** Readable message from an API error, including field-level validation messages. */

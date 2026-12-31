@@ -2,15 +2,28 @@ import type { MetadataRoute } from 'next';
 import { PAGE_SLUGS } from '@nextzen/shared';
 import { pageHref } from '@/lib/pages';
 import { absoluteUrl } from '@/lib/seo';
+import { getShopSitemap } from '@/lib/shop-api';
 import { getPage } from '@/lib/site';
 
-/** /sitemap.xml — home and every About/policy page, with the date the admin last edited it. */
+/** /sitemap.xml — home, shop, products, stores and every About/policy page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
     PAGE_SLUGS.map(async (slug) => ({ slug, page: await getPage(slug) })),
   );
+  const shop = await getShopSitemap();
+  const links = (path: string, rows: { slug: string; updatedAt: string }[] = []) =>
+    rows.map((r) => ({
+      url: absoluteUrl(`${path}/${r.slug}`),
+      lastModified: new Date(r.updatedAt),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    }));
   return [
     { url: absoluteUrl('/'), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: absoluteUrl('/shop'), changeFrequency: 'daily', priority: 0.9 },
+    { url: absoluteUrl('/sell'), changeFrequency: 'monthly', priority: 0.6 },
+    ...links('/shop/p', shop?.products),
+    ...links('/shop/store', shop?.shops),
     ...pages.map(({ slug, page }) => ({
       url: absoluteUrl(pageHref(slug)),
       ...(page?.updatedAt ? { lastModified: new Date(page.updatedAt) } : {}),
