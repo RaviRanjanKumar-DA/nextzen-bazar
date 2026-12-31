@@ -1,9 +1,13 @@
+import { offersHi } from './offers.hi.js';
 import type { Messages } from '../types.js';
+import { servicesHi } from './services.hi.js';
 import { shopHi } from './shop.hi.js';
 
 /** Hindi strings. Typed as Messages, so a missing or extra key is a compile error. */
 export const hi: Messages = {
+  ...offersHi,
   ...shopHi,
+  ...servicesHi,
   app: {
     name: 'NextZen Bazar',
     tagline: 'खरीदारी और सेवाएँ — सब एक ही जगह',
@@ -54,8 +58,8 @@ export const hi: Messages = {
     startShopping: 'खरीदारी शुरू करें',
     popularIn: '{{city}} में लोकप्रिय',
     newIn: '{{city}} में नया',
-    servicesTitle: 'सेवाएँ',
-    servicesSoon: 'ये सेवाएँ हम आगे ला रहे हैं।',
+    servicesTitle: 'आगे आने वाली सेवाएँ',
+    servicesSoon: 'इन पर काम चल रहा है।',
     trustCod: 'डिलीवरी पर भुगतान',
     trustCodText: 'पहले सामान देखें, फिर नकद या UPI से पैसे दें।',
     trustLocal: 'जानी-पहचानी दुकानें',

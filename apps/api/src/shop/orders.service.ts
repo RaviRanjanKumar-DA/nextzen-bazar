@@ -10,6 +10,7 @@ import {
   canCustomerCancel,
   OPEN_ORDER,
   orderNumber,
+  returnUntil,
   VENDOR_NEXT,
   type AdminOrderUpdate,
   type CheckoutData,
@@ -21,7 +22,10 @@ import {
 } from '@nextzen/shared';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { LedgerService } from '../accounts/ledger.service';
 import { CartService } from './cart.service';
+import { CouponsService } from './coupons.service';
+import { returnInclude, returnView } from './return-view';
 import { ShopSettingsService } from './shop-settings.service';
 
 type Tx = Prisma.TransactionClient;
@@ -33,11 +37,18 @@ const include = {
   items: {
     orderBy: { id: 'asc' },
     include: {
-      variant: { select: { product: { select: { slug: true, status: true } } } },
+      variant: {
+        select: {
+          product: {
+            select: { slug: true, status: true, category: { select: { returnable: true } } },
+          },
+        },
+      },
       review: { select: { rating: true } },
     },
   },
   events: { orderBy: { createdAt: 'asc' } },
+  returns: { orderBy: { createdAt: 'desc' }, include: returnInclude },
 } satisfies Prisma.OrderInclude;
 type Row = Prisma.OrderGetPayload<{ include: typeof include }>;
 
@@ -48,6 +59,8 @@ export class OrdersService {
     private readonly cart: CartService,
     private readonly settings: ShopSettingsService,
     private readonly audit: AuditService,
+    private readonly coupons: CouponsService,
+    private readonly ledger: LedgerService,
   ) {}
 
   // ─── Checkout ───
@@ -79,11 +92,23 @@ export class OrdersService {
       include: { city: true },
     });
     if (!address?.city) throw new BadRequestException('Choose a delivery address');
-    const { quote, vendorIds, ownerIds } = await this.cart.price(b.items, address.city.slug, tx);
+    if (b.coupon) await this.coupons.lock(tx, b.coupon);
+    const ask = b.coupon ? { code: b.coupon, customerId } : undefined;
+    const { quote, vendorIds, ownerIds, couponId } = await this.cart.price(
+      b.items,
+      address.city.slug,
+      tx,
+      ask,
+    );
     if (!quote.canOrder)
       throw new ConflictException({
         message: 'Some items in your cart changed. Please check your cart.',
         details: { reason: 'cart_changed' },
+      });
+    if (quote.coupon?.problem)
+      throw new ConflictException({
+        message: 'This coupon can no longer be used. Please check the new total.',
+        details: { reason: 'coupon', problem: quote.coupon.problem },
       });
     if (quote.totalPaise !== b.expectedTotalPaise)
       throw new ConflictException({
@@ -122,7 +147,9 @@ export class OrdersService {
           paymentMethod: b.paymentMethod,
           subtotalPaise: s.subtotalPaise,
           deliveryPaise: s.deliveryPaise,
-          totalPaise: s.subtotalPaise + s.deliveryPaise,
+          discountPaise: s.discountPaise,
+          ...(s.discountPaise ? { couponId, couponCode: b.coupon } : {}),
+          totalPaise: s.subtotalPaise + s.deliveryPaise - s.discountPaise,
           commissionPaise: Math.round((s.subtotalPaise * commissionPercent) / 100),
           shipName: address.name,
           shipPhone: address.phone,
@@ -164,7 +191,8 @@ export class OrdersService {
       include,
       orderBy: { number: 'asc' },
     });
-    return rows.map((r) => this.view(r, 'customer'));
+    const { returnDays } = await this.settings.get();
+    return rows.map((r) => this.view(r, 'customer', returnDays));
   }
 
   // ─── Reading ───
@@ -202,8 +230,9 @@ export class OrdersService {
         take: q.pageSize,
       }),
     ]);
+    const { returnDays } = await this.settings.get();
     const page: Paged<OrderView> = {
-      items: rows.map((r) => this.view(r, as)),
+      items: rows.map((r) => this.view(r, as, returnDays)),
       total,
       page: q.page,
       pageSize: q.pageSize,
@@ -212,7 +241,11 @@ export class OrdersService {
   }
 
   async get(where: Prisma.OrderWhereInput, as: Viewer): Promise<OrderView> {
-    return this.view(await this.find(this.prisma, where), as);
+    const [o, { returnDays }] = await Promise.all([
+      this.find(this.prisma, where),
+      this.settings.get(),
+    ]);
+    return this.view(o, as, returnDays);
   }
 
   private async find(db: Tx, where: Prisma.OrderWhereInput): Promise<Row> {
@@ -308,6 +341,22 @@ export class OrdersService {
     if (!count) throw new ConflictException('This order has changed. Please refresh.');
     await tx.orderEvent.create({ data: { orderId: o.id, status: to, note: reason, actorId } });
 
+    if (to === 'delivered') {
+      // The shop has the cash: it owes us the commission, we owe it the coupon.
+      await this.ledger.post(tx, 'vendor', o.vendorId, {
+        kind: 'commission',
+        amountPaise: -o.commissionPaise,
+        orderId: o.id,
+        key: `order:${o.id}:commission`,
+      });
+      await this.ledger.post(tx, 'vendor', o.vendorId, {
+        kind: 'coupon',
+        amountPaise: o.discountPaise,
+        orderId: o.id,
+        key: `order:${o.id}:coupon`,
+      });
+    }
+
     const items = [...o.items].sort((a, b) => (a.variantId ?? '').localeCompare(b.variantId ?? ''));
     for (const i of items) {
       if (!i.variantId) continue;
@@ -357,7 +406,7 @@ export class OrdersService {
     return this.get({ id: orderId, customerId }, 'customer');
   }
 
-  private view(o: Row, as: Viewer): OrderView {
+  private view(o: Row, as: Viewer, returnDays: number): OrderView {
     const open = OPEN_ORDER.includes(o.status);
     // Shops do not need a customer's number and address once the order is finished.
     const hide = as === 'vendor' && !open;
@@ -370,7 +419,10 @@ export class OrdersService {
       paymentStatus: o.paymentStatus,
       subtotalPaise: o.subtotalPaise,
       deliveryPaise: o.deliveryPaise,
+      discountPaise: o.discountPaise,
+      couponCode: o.couponCode,
       totalPaise: o.totalPaise,
+      refundedPaise: o.refundedPaise,
       createdAt: o.createdAt.toISOString(),
       deliveredAt: o.deliveredAt?.toISOString() ?? null,
       shopName: o.vendor.shopName,
@@ -393,6 +445,8 @@ export class OrdersService {
         qty: i.qty,
         productSlug: i.variant?.product.status === 'active' ? i.variant.product.slug : null,
         rating: i.review?.rating ?? null,
+        returnedQty: i.returnedQty,
+        canChangeMind: !!i.variant?.product.category.returnable,
       })),
       events: o.events.map((e) => ({
         status: e.status,
@@ -401,6 +455,8 @@ export class OrdersService {
       })),
       deliveryCode: as === 'customer' && open ? o.deliveryCode : null,
       commissionPaise: as === 'customer' ? null : o.commissionPaise,
+      returnUntil: o.deliveredAt && returnUntil(o.deliveredAt, returnDays).toISOString(),
+      returns: o.returns.map((r) => returnView(r, as === 'customer')),
     };
   }
 }

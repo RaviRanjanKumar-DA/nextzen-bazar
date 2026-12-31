@@ -11,7 +11,9 @@ import { AccessModule } from './access/access.module';
 import { AdminModule } from './admin/admin.module';
 import { SettingsModule } from './settings/settings.module';
 import { AddressesModule } from './addresses/addresses.module';
+import { AccountsModule } from './accounts/accounts.module';
 import { FilesModule } from './files/files.module';
+import { ServicesModule } from './services/services.module';
 import { ShopModule } from './shop/shop.module';
 import { DirectoryModule } from './directory/directory.module';
 
@@ -49,7 +51,9 @@ const env = loadEnv();
     SettingsModule,
     AddressesModule,
     FilesModule,
+    AccountsModule,
     ShopModule,
+    ServicesModule,
     DirectoryModule,
   ],
 })

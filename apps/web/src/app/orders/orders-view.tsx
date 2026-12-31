@@ -4,6 +4,7 @@ import { formatDateTimeIST, formatINR, type OrderView, type Paged } from '@nextz
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/i18n-provider';
+import { MyTabs } from '@/components/my-tabs';
 import { EmptyState, ProductImage, StatusChip } from '@/components/shop/bits';
 import { Pager } from '@/components/shop/pager';
 import { buttonVariants } from '@/components/ui/button';
@@ -21,7 +22,8 @@ export function OrdersView() {
   );
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">{t('nav.orders')}</h1>
+      <h1 className="sr-only">{t('nav.orders')}</h1>
+      <MyTabs />
       {fresh && <Notice kind="ok">{t('orders.thanks')}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
       {!data && !error && <p className="text-text-muted">{t('common.loading')}</p>}

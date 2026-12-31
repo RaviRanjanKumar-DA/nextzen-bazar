@@ -85,10 +85,14 @@ export function AccountView() {
         <nav className="grid grid-cols-2 gap-2" aria-label={t('account.title')}>
           {[
             { href: '/orders', label: t('nav.orders') },
+            { href: '/bookings', label: t('bookings.title') },
             { href: '/account/addresses', label: t('address.title') },
             me.roles.includes('vendor')
               ? { href: '/vendor', label: t('vendor.myShop') }
               : { href: '/sell', label: t('sell.cta') },
+            me.roles.includes('service_provider')
+              ? { href: '/provider', label: t('provider.title') }
+              : { href: '/work', label: t('work.cta') },
             ...(isStaff(me.roles) ? [{ href: '/admin', label: t('admin.admin') }] : []),
           ].map((l) => (
             <Link key={l.href} href={l.href} className={buttonVariants({ variant: 'outline' })}>

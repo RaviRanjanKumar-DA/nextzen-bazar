@@ -10,10 +10,10 @@ import { Prisma, type Vendor } from '@prisma/client';
 import {
   istStartOfDay,
   slugify,
-  type CategoryInput,
   type AdminCategory,
   type Paged,
   type ProductData,
+  type ShopCategoryInput,
   type VendorDecision,
   type VendorProduct,
   type VendorProfile,
@@ -174,11 +174,11 @@ export class VendorsService {
       this.prisma.order.aggregate({
         where: { ...delivered, deliveredAt: { gte: today } },
         _count: true,
-        _sum: { totalPaise: true },
+        _sum: { totalPaise: true, refundedPaise: true },
       }),
       this.prisma.order.aggregate({
         where: { ...delivered, deliveredAt: { gte: month } },
-        _sum: { totalPaise: true, commissionPaise: true },
+        _sum: { totalPaise: true, refundedPaise: true, commissionPaise: true },
       }),
       this.prisma.product.count({ where: { vendorId, status: 'active' } }),
       this.prisma.productVariant.findMany({
@@ -192,12 +192,14 @@ export class VendorsService {
         include: { product: { select: { id: true, name: true } } },
       }),
     ]);
+    const net = (s: { totalPaise: number | null; refundedPaise: number | null }) =>
+      (s.totalPaise ?? 0) - (s.refundedPaise ?? 0);
     return {
       toAccept,
       inProgress,
       deliveredToday: day._count,
-      salesTodayPaise: day._sum.totalPaise ?? 0,
-      sales30dPaise: days30._sum.totalPaise ?? 0,
+      salesTodayPaise: net(day._sum),
+      sales30dPaise: net(days30._sum),
       commission30dPaise: days30._sum.commissionPaise ?? 0,
       products,
       lowStock: low.map((v) => ({
@@ -412,7 +414,7 @@ export class VendorsService {
     return rows.map(({ _count, ...c }) => ({ ...c, productCount: _count.products }));
   }
 
-  async saveCategory(b: Required<CategoryInput>, id?: string): Promise<AdminCategory[]> {
+  async saveCategory(b: Required<ShopCategoryInput>, id?: string): Promise<AdminCategory[]> {
     const old = id ? await this.prisma.category.findUnique({ where: { id } }) : null;
     if (id && !old) throw new NotFoundException('Category not found');
     await this.prisma.$transaction(async (tx) => {

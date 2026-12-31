@@ -9,6 +9,7 @@ import {
   type ProductView,
   type ShopView,
 } from '@nextzen/shared';
+import { cityWithModule } from '../common/city-module';
 import { PrismaService } from '../prisma/prisma.service';
 
 const cardInclude = {
@@ -43,15 +44,8 @@ const like = (w: string) => w.replace(/[\\%_]/g, '\\$&');
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Is the shop module on in this live city? (A city's own switch beats the default.) */
-  async cityWithShop(slug: string) {
-    const city = await this.prisma.city.findFirst({ where: { slug, isActive: true } });
-    if (!city) return null;
-    const flags = await this.prisma.featureFlag.findMany({
-      where: { module: 'shop', OR: [{ cityId: city.id }, { cityId: null }] },
-    });
-    const flag = flags.find((f) => f.cityId === city.id) ?? flags.find((f) => !f.cityId);
-    return flag?.enabled ? city : null;
+  cityWithShop(slug: string) {
+    return cityWithModule(this.prisma, slug, 'shop');
   }
 
   async categories(): Promise<CategoryView[]> {

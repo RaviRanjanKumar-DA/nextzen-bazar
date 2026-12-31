@@ -40,6 +40,12 @@ export function Totals({ quote }: { quote: CartQuote }) {
           {quote.deliveryPaise ? formatINR(quote.deliveryPaise) : t('cart.free')}
         </dd>
       </div>
+      {quote.discountPaise > 0 && (
+        <div className={cn(row, 'font-semibold text-success')}>
+          <dt>{t('coupon.discount', { code: quote.coupon?.code ?? '' })}</dt>
+          <dd>− {formatINR(quote.discountPaise)}</dd>
+        </div>
+      )}
       <div className={cn(row, 'border-t border-border pt-2 text-xl font-bold')}>
         <dt>{t('cart.total')}</dt>
         <dd>{formatINR(quote.totalPaise)}</dd>

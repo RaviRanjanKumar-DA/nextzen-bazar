@@ -1,8 +1,12 @@
+import { offersEn } from './offers.en.js';
+import { servicesEn } from './services.en.js';
 import { shopEn } from './shop.en.js';
 
 /** English strings. This file defines the key set; hi.ts must match it exactly (checked by TypeScript). */
 export const en = {
+  ...offersEn,
   ...shopEn,
+  ...servicesEn,
   app: {
     name: 'NextZen Bazar',
     tagline: 'Shop and book services — all in one place',
@@ -53,7 +57,7 @@ export const en = {
     startShopping: 'Start shopping',
     popularIn: 'Popular in {{city}}',
     newIn: 'New in {{city}}',
-    servicesTitle: 'Services',
+    servicesTitle: 'Coming next',
     servicesSoon: 'We are building these next.',
     trustCod: 'Pay on delivery',
     trustCodText: 'See your items first, then pay in cash or by UPI.',

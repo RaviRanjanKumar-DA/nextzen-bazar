@@ -28,6 +28,7 @@ export function SiteHeader() {
   const { count } = useCart();
   const isStaff = permissions.some((p) => ADMIN_PERMISSIONS.includes(p));
   const isVendor = user?.roles.includes('vendor');
+  const isWorker = user?.roles.includes('service_provider');
   const ghost = buttonVariants({ variant: 'ghost', size: 'sm' });
   const search = { label: t('common.search'), placeholder: t('shop.searchPlaceholder') };
   return (
@@ -49,6 +50,9 @@ export function SiteHeader() {
           className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"
           aria-label={t('app.name')}
         >
+          <Link href="/services" className={cn(ghost, 'hidden lg:inline-flex')}>
+            {t('nav.services')}
+          </Link>
           <Link href="/city" className={cn(ghost, 'hidden lg:inline-flex')}>
             {t('directory.title')}
           </Link>
@@ -61,6 +65,11 @@ export function SiteHeader() {
           {isVendor && (
             <Link href="/vendor" className={cn(ghost, 'hidden sm:inline-flex')}>
               {t('vendor.myShop')}
+            </Link>
+          )}
+          {isWorker && (
+            <Link href="/provider" className={cn(ghost, 'hidden sm:inline-flex')}>
+              {t('provider.title')}
             </Link>
           )}
           <Link href="/cart" className={cn(ghost, 'hidden md:inline-flex')}>
@@ -104,6 +113,7 @@ export function BottomNav() {
   const tabs = [
     { href: '/', icon: '🏠', label: t('nav.home') },
     { href: '/shop', icon: '🛍️', label: t('nav.shop') },
+    { href: '/services', icon: '🛠️', label: t('nav.services') },
     { href: '/cart', icon: '🛒', label: t('nav.cart'), count },
     { href: '/orders', icon: '📦', label: t('shop.ordersTab') },
     status === 'out'
@@ -113,10 +123,13 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t('shop.mainMenu')}
-      className="sticky bottom-0 z-10 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="sticky bottom-0 z-10 grid grid-cols-6 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {tabs.map((tab) => {
-        const on = tab.href === '/' ? path === '/' : path.startsWith(tab.href);
+        const on =
+          tab.href === '/'
+            ? path === '/'
+            : path.startsWith(tab.href) || (tab.href === '/orders' && path.startsWith('/bookings'));
         return (
           <Link
             key={tab.href}

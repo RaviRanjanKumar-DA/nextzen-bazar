@@ -2,11 +2,12 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { loadEnv } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProvidersService } from '../services/providers.service';
 import { VendorsService } from '../shop/vendors.service';
 
 /**
- * CLI: `pnpm --filter @nextzen/api db:demo` — made-up shops and products to try the site on your
- * own PC. Every shop name says "(Demo)". Refuses to run in production, and runs only once.
+ * CLI: `pnpm --filter @nextzen/api db:demo` — made-up shops, products and workers to try the
+ * site on your own PC. Every name says "(Demo)". Refuses to run in production, and runs only once.
  */
 type Item = [
   name: string,
@@ -87,6 +88,12 @@ const SHOPS: { phone: string; name: string; city: string; pincode: string; items
   },
 ];
 
+const WORKERS = [
+  { phone: '+919999900021', name: 'Ram Prasad (Demo)', city: 'bettiah', pincode: '845438' },
+  { phone: '+919999900022', name: 'Shyam Lal (Demo)', city: 'bettiah', pincode: '845438' },
+  { phone: '+919999900023', name: 'Mohan Sah (Demo)', city: 'motihari', pincode: '845401' },
+];
+
 async function main(): Promise<void> {
   if (loadEnv().NODE_ENV === 'production') throw new Error('Demo data is not for a live server');
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
@@ -98,18 +105,20 @@ async function main(): Promise<void> {
     });
     const customer = await prisma.role.findUniqueOrThrow({ where: { key: 'customer' } });
     const categories = new Map((await prisma.category.findMany()).map((c) => [c.slug, c.id]));
-    for (const s of SHOPS) {
-      if (await prisma.user.findUnique({ where: { phone: s.phone } })) continue;
-      const user = await prisma.user.create({
+    const addUser = (phone: string, name: string) =>
+      prisma.user.create({
         data: {
-          phone: s.phone,
-          name: 'Demo Seller',
+          phone,
+          name,
           phoneVerifiedAt: new Date(),
-          identities: { create: { provider: 'phone', providerId: s.phone } },
+          identities: { create: { provider: 'phone', providerId: phone } },
           wallet: { create: {} },
           roles: { create: { roleId: customer.id } },
         },
       });
+    for (const s of SHOPS) {
+      if (await prisma.user.findUnique({ where: { phone: s.phone } })) continue;
+      const user = await addUser(s.phone, 'Demo Seller');
       const { vendor } = await vendors.apply(user.id, {
         shopName: s.name,
         ownerName: 'Demo Seller',
@@ -140,7 +149,21 @@ async function main(): Promise<void> {
           })),
         });
     }
-    console.warn('Demo shops ready. Log in as a demo seller with +919999900011 and the test code.');
+    const providers = app.get(ProvidersService);
+    const kinds = await prisma.serviceCategory.findMany({ orderBy: { sortOrder: 'asc' }, take: 8 });
+    for (const w of WORKERS) {
+      if (await prisma.user.findUnique({ where: { phone: w.phone } })) continue;
+      const user = await addUser(w.phone, w.name);
+      const { provider } = await providers.apply(user.id, {
+        ...w,
+        about: 'Made-up worker for testing.',
+        addressLine: 'Main Road (demo address)',
+        experienceYears: 5,
+        categoryIds: kinds.map((k) => k.id),
+      });
+      await providers.decide(owner.id, provider!.id, { status: 'approved', idChecked: true });
+    }
+    console.warn('Demo data ready. Test code logins: seller +919999900011, worker +919999900021.');
   } finally {
     await app.close();
   }
