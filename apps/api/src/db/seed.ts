@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { SERVICE_CATEGORIES, SHOP_CATEGORIES } from '@nextzen/shared';
+import { NO_CHANGE_OF_MIND, SERVICE_CATEGORIES, SHOP_CATEGORIES } from '@nextzen/shared';
 import { hashPassword } from '../auth/password';
 import { loadEnv } from '../config/env';
 import {
@@ -81,7 +81,11 @@ export async function seed(
     await prisma.category.upsert({
       where: { slug: c.slug },
       update: {},
-      create: { ...c, sortOrder: (i + 1) * 10 },
+      create: {
+        ...c,
+        sortOrder: (i + 1) * 10,
+        returnable: !NO_CHANGE_OF_MIND.includes(c.slug),
+      },
     });
 
   // Home services catalogue (names, prices and minutes an admin has changed are kept)

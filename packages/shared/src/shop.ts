@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { couponCodeSchema, type AppliedCoupon, type ReturnView } from './offers.js';
 import { phoneSchema } from './auth.js';
 
 // Shop module: shared by API, web and mobile. Money is integer paise everywhere.
@@ -26,6 +27,9 @@ export const SHOP_CATEGORIES = [
   { slug: 'sports', nameEn: 'Sports & fitness', nameHi: 'खेल और फ़िटनेस', icon: '🏏' },
   { slug: 'hardware', nameEn: 'Hardware & tools', nameHi: 'हार्डवेयर और औज़ार', icon: '🔧' },
 ] as const;
+
+/** Not taken back just because the customer changed their mind. */
+export const NO_CHANGE_OF_MIND = ['grocery', 'fruits-vegetables', 'sweets-snacks', 'beauty'];
 
 export const MAX_QTY = 20; // of one variant per order
 export const MAX_CART_LINES = 50;
@@ -341,6 +345,7 @@ export interface QuoteShop {
   lines: QuoteLine[];
   subtotalPaise: number;
   deliveryPaise: number;
+  discountPaise: number; // this shop's share of the coupon
   /** Add this much more from this shop for free delivery (0 = already free). */
   toFreeDeliveryPaise: number;
 }
@@ -351,6 +356,8 @@ export interface CartQuote {
   mrpPaise: number;
   subtotalPaise: number;
   deliveryPaise: number;
+  discountPaise: number; // already taken off the total
+  coupon: AppliedCoupon | null;
   totalPaise: number;
   canOrder: boolean;
   cod: { allowed: boolean; maxPaise: number };
@@ -362,6 +369,7 @@ export const checkoutSchema = z
     addressId: uuid,
     items: z.array(cartLineSchema).min(1, 'Your cart is empty').max(MAX_CART_LINES),
     paymentMethod: z.enum(['cod']),
+    coupon: couponCodeSchema.optional(),
     /** What the customer saw. If prices changed meanwhile the order is refused, not silently changed. */
     expectedTotalPaise: z.number().int().positive(),
     note: optText(300),
@@ -454,6 +462,8 @@ export interface OrderItemView {
   qty: number;
   productSlug: string | null; // null once the product is off sale
   rating: number | null; // the customer's own review
+  returnedQty: number;
+  canChangeMind: boolean; // can go back even if nothing is wrong with it
 }
 export interface OrderView {
   id: string;
@@ -464,7 +474,10 @@ export interface OrderView {
   paymentStatus: 'pending' | 'paid' | 'refunded' | 'void';
   subtotalPaise: number;
   deliveryPaise: number;
+  discountPaise: number; // coupon, paid by us and not by the shop
+  couponCode: string | null;
   totalPaise: number;
+  refundedPaise: number;
   createdAt: string;
   deliveredAt: string | null;
   shopName: string;
@@ -476,6 +489,8 @@ export interface OrderView {
   events: { status: OrderStatus; note: string | null; createdAt: string }[];
   deliveryCode: string | null; // customer view only, while the order is open
   commissionPaise: number | null; // vendor and staff views only
+  returnUntil: string | null; // delivered orders
+  returns: ReturnView[]; // newest first
 }
 
 export const reviewSchema = z
@@ -501,10 +516,16 @@ export const categoryInputSchema = z
     isActive: z.boolean().default(true),
   })
   .strict();
+/** Shop categories only: food and hygiene items go back only when something is wrong with them. */
+export const shopCategoryInputSchema = categoryInputSchema.extend({
+  returnable: z.boolean().default(true),
+});
+export type ShopCategoryInput = z.input<typeof shopCategoryInputSchema>;
 export type CategoryInput = z.input<typeof categoryInputSchema>;
 export interface AdminCategory extends CategoryView {
   sortOrder: number;
   isActive: boolean;
+  returnable: boolean;
   productCount: number;
 }
 
@@ -515,6 +536,7 @@ export const shopSettingsSchema = z
     freeDeliveryAbovePaise: z.number().int().min(0).max(100_000_000), // 0 = never free
     codEnabled: z.boolean(),
     codMaxPaise: z.number().int().min(0).max(100_000_000),
+    returnDays: z.number().int().min(1).max(30),
   })
   .strict();
 export type ShopSettings = z.infer<typeof shopSettingsSchema>;

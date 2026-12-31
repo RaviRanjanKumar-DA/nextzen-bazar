@@ -8,15 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { useAction } from '@/lib/use-load';
+import { cn } from '@/lib/utils';
 
 /** One line of the category editor; the shop and home services screens both use it. */
 export function CategoryRow<T>({
   base,
   c,
+  withReturns,
   onSaved,
 }: {
   base: string; // API path of the list
-  c: (Required<CategoryInput> & { id: string }) | null;
+  c: (Required<CategoryInput> & { id: string; returnable?: boolean }) | null;
+  withReturns?: boolean; // shop categories only
   onSaved: (all: T) => void;
 }) {
   const { t } = useI18n();
@@ -28,6 +31,7 @@ export function CategoryRow<T>({
     nameHi: c?.nameHi ?? '',
     sortOrder: c?.sortOrder ?? 500,
     isActive: c?.isActive ?? true,
+    ...(withReturns ? { returnable: c?.returnable ?? true } : {}),
   };
   const [f, setF] = useState(first);
   const submit = (e: FormEvent) => {
@@ -41,7 +45,12 @@ export function CategoryRow<T>({
   return (
     <form
       onSubmit={submit}
-      className="grid grid-cols-[3.5rem_1fr_1fr] items-center gap-2 py-2 sm:grid-cols-[3.5rem_1fr_1fr_5rem_auto_auto]"
+      className={cn(
+        'grid grid-cols-[3.5rem_1fr_1fr] items-center gap-2 py-2',
+        withReturns
+          ? 'lg:grid-cols-[3.5rem_1fr_1fr_5rem_auto_auto_auto]'
+          : 'sm:grid-cols-[3.5rem_1fr_1fr_5rem_auto_auto]',
+      )}
     >
       <Input
         required
@@ -88,6 +97,16 @@ export function CategoryRow<T>({
         />
         {t('adminShop.shown')}
       </label>
+      {withReturns && (
+        <label className="flex items-center gap-1 text-sm whitespace-nowrap">
+          <input
+            type="checkbox"
+            checked={f.returnable}
+            onChange={(e) => setF({ ...f, returnable: e.target.checked })}
+          />
+          {t('adminOffers.returnable')}
+        </label>
+      )}
       <Button size="sm" variant="outline" disabled={busy}>
         {c ? t('admin.save') : t('admin.add')}
       </Button>

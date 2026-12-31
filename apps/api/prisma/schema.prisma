@@ -579,16 +579,18 @@ model Vendor {
   gstin        String?      @db.VarChar(15)
   fssai        String?      @db.VarChar(14)
   status       VendorStatus @default(pending)
+  payoutUpi    String?      @map("payout_upi") @db.VarChar(110) // where we send their money
   statusReason String?      @map("status_reason") @db.VarChar(255)
   isOpen       Boolean      @default(true) @map("is_open") // vendor's own "taking orders" switch
   approvedAt   DateTime?    @map("approved_at")
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  city     City      @relation(fields: [cityId], references: [id])
+  user     User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  city     City          @relation(fields: [cityId], references: [id])
   products Product[]
   orders   Order[]
+  ledger   LedgerEntry[]
 
   @@index([cityId, status])
   @@index([status, createdAt])
@@ -596,13 +598,15 @@ model Vendor {
 }
 
 model Category {
-  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug      String  @unique @db.VarChar(60)
-  nameEn    String  @map("name_en") @db.VarChar(80)
-  nameHi    String  @map("name_hi") @db.VarChar(80)
-  icon      String  @default("🛍️") @db.VarChar(16)
-  sortOrder Int     @default(0) @map("sort_order")
-  isActive  Boolean @default(true) @map("is_active")
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug       String  @unique @db.VarChar(60)
+  nameEn     String  @map("name_en") @db.VarChar(80)
+  nameHi     String  @map("name_hi") @db.VarChar(80)
+  icon       String  @default("🛍️") @db.VarChar(16)
+  sortOrder  Int     @default(0) @map("sort_order")
+  isActive   Boolean @default(true) @map("is_active")
+  /// Can go back only because the customer changed their mind. Faulty items always can.
+  returnable Boolean @default(true)
 
   products Product[]
 
@@ -707,7 +711,12 @@ model Order {
   paymentStatus      PaymentStatus @default(pending) @map("payment_status")
   subtotalPaise      Int           @map("subtotal_paise")
   deliveryPaise      Int           @map("delivery_paise")
+  discountPaise      Int           @default(0) @map("discount_paise") // coupon share; we pay it to the shop
+  couponId           String?       @map("coupon_id") @db.Uuid
+  couponCode         String?       @map("coupon_code") @db.VarChar(20)
   totalPaise         Int           @map("total_paise")
+  returnedPaise      Int           @default(0) @map("returned_paise") // item prices sent back, before discount
+  refundedPaise      Int           @default(0) @map("refunded_paise") // cash given back to the customer
   commissionPaise    Int           @map("commission_paise")
   shipName           String        @map("ship_name") @db.VarChar(120)
   shipPhone          String        @map("ship_phone") @db.VarChar(15)
@@ -721,16 +730,20 @@ model Order {
   updatedAt          DateTime      @updatedAt @map("updated_at")
   deliveredAt        DateTime?     @map("delivered_at")
 
-  customer User         @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  vendor   Vendor       @relation(fields: [vendorId], references: [id], onDelete: Restrict)
-  city     City         @relation(fields: [cityId], references: [id])
+  customer User            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vendor   Vendor          @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  city     City            @relation(fields: [cityId], references: [id])
   items    OrderItem[]
   events   OrderEvent[]
+  coupon   Coupon?         @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  returns  ReturnRequest[]
+  ledger   LedgerEntry[]
 
   @@unique([checkoutId, vendorId])
   @@index([customerId, createdAt])
   @@index([vendorId, status, createdAt])
   @@index([status, createdAt])
+  @@index([couponId])
   @@map("orders")
 }
 
@@ -744,10 +757,12 @@ model OrderItem {
   pricePaise   Int     @map("price_paise")
   mrpPaise     Int     @map("mrp_paise")
   qty          Int
+  returnedQty  Int     @default(0) @map("returned_qty")
 
   order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   review  ProductReview?
+  returns ReturnItem[]
 
   @@index([orderId])
   @@map("order_items")
@@ -845,6 +860,7 @@ model ServiceProvider {
   pincode         String       @db.Char(6)
   experienceYears Int          @default(0) @map("experience_years")
   status          VendorStatus @default(pending)
+  payoutUpi       String?      @map("payout_upi") @db.VarChar(110) // where we send their money
   statusReason    String?      @map("status_reason") @db.VarChar(255)
   isOnline        Boolean      @default(true) @map("is_online") // worker's own "taking jobs" switch
   idCheckedAt     DateTime?    @map("id_checked_at") // staff saw the photo ID
@@ -859,6 +875,7 @@ model ServiceProvider {
   city     City            @relation(fields: [cityId], references: [id])
   skills   ProviderSkill[]
   bookings Booking[]
+  ledger   LedgerEntry[]
 
   @@index([cityId, status])
   @@index([status, createdAt])
@@ -919,6 +936,7 @@ model Booking {
   provider ServiceProvider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
   items    BookingItem[]
   events   BookingEvent[]
+  ledger   LedgerEntry[]
 
   @@index([customerId, createdAt])
   @@index([providerId, status, slotStart])
@@ -955,6 +973,128 @@ model BookingEvent {
 
   @@index([bookingId, createdAt])
   @@map("booking_events")
+}
+
+// ───────────────────────── Coupons, returns, partner accounts ─────────────────────────
+
+enum CouponKind {
+  percent
+  flat
+}
+
+/// A discount on shop orders. We pay for it: the shop gets it back through its account.
+model Coupon {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String     @unique @db.VarChar(20)
+  titleEn          String     @map("title_en") @db.VarChar(100)
+  titleHi          String     @map("title_hi") @db.VarChar(100)
+  kind             CouponKind
+  value            Int // percent, or paise
+  maxDiscountPaise Int?       @map("max_discount_paise")
+  minOrderPaise    Int        @default(0) @map("min_order_paise")
+  startsAt         DateTime?  @map("starts_at")
+  endsAt           DateTime?  @map("ends_at")
+  maxUses          Int?       @map("max_uses") // by everyone together
+  perCustomer      Int        @default(1) @map("per_customer")
+  firstOrderOnly   Boolean    @default(false) @map("first_order_only")
+  isPublic         Boolean    @default(true) @map("is_public")
+  isActive         Boolean    @default(true) @map("is_active")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@map("coupons")
+}
+
+enum ReturnStatus {
+  requested
+  approved
+  rejected
+  cancelled // by the customer
+  completed // items collected, money given back
+}
+
+enum ReturnReason {
+  damaged
+  wrong_item
+  not_as_shown
+  expired
+  changed_mind
+}
+
+/// The shop collects the items and gives the money back; the customer's code proves it.
+model ReturnRequest {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId       String       @map("order_id") @db.Uuid
+  vendorId      String       @map("vendor_id") @db.Uuid
+  status        ReturnStatus @default(requested)
+  reason        ReturnReason
+  note          String?      @db.VarChar(300)
+  statusReason  String?      @map("status_reason") @db.VarChar(255)
+  goodsPaise    Int          @map("goods_paise") // item prices, before the coupon
+  discountPaise Int          @default(0) @map("discount_paise") // part of the coupon that goes back to us
+  refundPaise   Int          @map("refund_paise") // what the customer gets
+  code          String       @db.Char(4)
+  codeMisses    Int          @default(0) @map("code_misses")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  closedAt      DateTime?    @map("closed_at")
+
+  order Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items ReturnItem[]
+
+  @@index([orderId])
+  @@index([vendorId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("return_requests")
+}
+
+model ReturnItem {
+  returnId    String @map("return_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  qty         Int
+
+  return    ReturnRequest @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@id([returnId, orderItemId])
+  @@index([orderItemId])
+  @@map("return_items")
+}
+
+enum LedgerKind {
+  commission // they owe us our part of a sale or a job
+  coupon // we owe a shop the discount we gave its customer
+  refund // a return: commission back to them, coupon back to us
+  received // they paid us
+  paid_out // we paid them
+  adjustment // correction by staff
+}
+
+/// One line of money between us and a shop or worker. Never changed or deleted; the balance is the sum.
+model LedgerEntry {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendorId    String?    @map("vendor_id") @db.Uuid
+  providerId  String?    @map("provider_id") @db.Uuid
+  kind        LedgerKind
+  amountPaise Int        @map("amount_paise") // plus = we owe them more
+  orderId     String?    @map("order_id") @db.Uuid
+  bookingId   String?    @map("booking_id") @db.Uuid
+  reference   String?    @db.VarChar(60) // UPI or bank reference
+  note        String?    @db.VarChar(200)
+  key         String     @unique @db.VarChar(80) // stops booking the same thing twice
+  actorId     String?    @map("actor_id") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  vendor   Vendor?          @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  provider ServiceProvider? @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  order    Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  booking  Booking?         @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, createdAt])
+  @@index([providerId, createdAt])
+  @@map("ledger_entries")
 }
 
 // ───────────────────────── Platform settings ─────────────────────────

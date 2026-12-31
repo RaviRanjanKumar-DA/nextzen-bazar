@@ -12,20 +12,28 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   adminOrderUpdateSchema,
-  categoryInputSchema,
+  adminReturnUpdateSchema,
+  couponInputSchema,
   orderListSchema,
+  returnListSchema,
+  shopCategoryInputSchema,
   shopSettingsSchema,
   vendorDecisionSchema,
   type AdminOrderUpdate,
-  type CategoryInput,
+  type AdminReturnUpdate,
+  type CouponData,
   type OrderListQuery,
+  type ReturnListQuery,
+  type ShopCategoryInput,
   type ShopSettings,
   type VendorDecision,
 } from '@nextzen/shared';
 import { z } from 'zod';
 import { CurrentUser, RequirePermissions, type RequestUser } from '../access/decorators';
 import { ZodPipe } from '../common/zod.pipe';
+import { CouponsService } from './coupons.service';
 import { OrdersService } from './orders.service';
+import { ReturnsService } from './returns.service';
 import { ShopSettingsService } from './shop-settings.service';
 import { productListQuery, type ProductListQuery } from './vendor.controller';
 import { VendorsService } from './vendors.service';
@@ -47,6 +55,8 @@ export class AdminShopController {
     private readonly vendors: VendorsService,
     private readonly orders: OrdersService,
     private readonly settings: ShopSettingsService,
+    private readonly returns: ReturnsService,
+    private readonly coupons: CouponsService,
   ) {}
 
   @Get('vendors')
@@ -101,6 +111,44 @@ export class AdminShopController {
     return this.orders.adminUpdate(u.id, id, b);
   }
 
+  @Get('returns')
+  @RequirePermissions('orders.read.all')
+  returnList(@Query(new ZodPipe(returnListSchema)) q: ReturnListQuery) {
+    return this.returns.list({}, q, 'staff');
+  }
+
+  @Post('returns/:id/status')
+  @HttpCode(200)
+  @RequirePermissions('orders.manage.all')
+  @ApiOperation({ summary: 'Allow (also after the shop said no), refuse or finish a return' })
+  updateReturn(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(adminReturnUpdateSchema)) b: AdminReturnUpdate,
+  ) {
+    return this.returns.adminUpdate(id, b);
+  }
+
+  @Get('coupons')
+  @RequirePermissions('catalog.manage.all')
+  couponList() {
+    return this.coupons.list();
+  }
+
+  @Post('coupons')
+  @RequirePermissions('catalog.manage.all')
+  addCoupon(@Body(new ZodPipe(couponInputSchema)) b: CouponData) {
+    return this.coupons.save(b);
+  }
+
+  @Put('coupons/:id')
+  @RequirePermissions('catalog.manage.all')
+  editCoupon(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(couponInputSchema)) b: CouponData,
+  ) {
+    return this.coupons.save(b, id);
+  }
+
   @Get('categories')
   @RequirePermissions('catalog.manage.all')
   categories() {
@@ -109,7 +157,7 @@ export class AdminShopController {
 
   @Post('categories')
   @RequirePermissions('catalog.manage.all')
-  addCategory(@Body(new ZodPipe(categoryInputSchema)) b: Required<CategoryInput>) {
+  addCategory(@Body(new ZodPipe(shopCategoryInputSchema)) b: Required<ShopCategoryInput>) {
     return this.vendors.saveCategory(b);
   }
 
@@ -117,7 +165,7 @@ export class AdminShopController {
   @RequirePermissions('catalog.manage.all')
   editCategory(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodPipe(categoryInputSchema)) b: Required<CategoryInput>,
+    @Body(new ZodPipe(shopCategoryInputSchema)) b: Required<ShopCategoryInput>,
   ) {
     return this.vendors.saveCategory(b, id);
   }

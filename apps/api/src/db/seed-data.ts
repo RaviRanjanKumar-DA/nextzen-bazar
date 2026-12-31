@@ -287,6 +287,7 @@ export const SETTINGS: Record<string, unknown> = {
   'delivery.free_above_paise': 49900, // free from ₹499
   'cod.max_order_paise': 500000, // ₹5,000
   'cod.enabled': true,
+  'returns.days': 7,
   'services.commission_percent': 10,
   'services.open_hour': 8, // IST
   'services.close_hour': 20,

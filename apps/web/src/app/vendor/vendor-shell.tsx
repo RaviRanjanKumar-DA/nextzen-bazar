@@ -24,7 +24,9 @@ export function useVendor() {
 const TABS = [
   { href: '/vendor', key: 'vendor.dashboard' },
   { href: '/vendor/orders', key: 'vendor.orders' },
+  { href: '/vendor/returns', key: 'returns.title' },
   { href: '/vendor/products', key: 'vendor.products' },
+  { href: '/vendor/account', key: 'payouts.title' },
   { href: '/vendor/settings', key: 'vendor.settings' },
 ] as const;
 

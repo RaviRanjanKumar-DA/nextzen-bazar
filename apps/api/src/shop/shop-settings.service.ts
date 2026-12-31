@@ -10,6 +10,7 @@ const FIELDS: { [K in keyof ShopSettings]: [key: string, fallback: ShopSettings[
   freeDeliveryAbovePaise: ['delivery.free_above_paise', 49900],
   codEnabled: ['cod.enabled', true],
   codMaxPaise: ['cod.max_order_paise', 500000],
+  returnDays: ['returns.days', 7],
 };
 const names = Object.keys(FIELDS) as (keyof ShopSettings)[];
 

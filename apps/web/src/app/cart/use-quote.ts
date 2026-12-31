@@ -8,7 +8,7 @@ import { useSession } from '@/components/session-provider';
 import { apiMessage } from '@/lib/admin';
 
 /** The API's price for the current cart in a city; re-asked whenever the cart changes. */
-export function useQuote(city: string | null) {
+export function useQuote(city: string | null, coupon: string | null = null) {
   const { api } = useSession();
   const { t } = useI18n();
   const { ready, items } = useCart();
@@ -20,18 +20,17 @@ export function useQuote(city: string | null) {
     const mine = ++turn.current;
     if (!city || !items.length) return setQuote(null);
     try {
-      const q = await api.post<CartQuote>(
-        '/shop/quote',
-        { items },
-        { query: { city }, auth: false },
-      );
+      // A coupon depends on who is asking, so that price needs the login.
+      const q = coupon
+        ? await api.post<CartQuote>('/cart/quote', { items }, { query: { city, coupon } })
+        : await api.post<CartQuote>('/shop/quote', { items }, { query: { city }, auth: false });
       if (mine !== turn.current) return;
       setQuote(q);
       setError(null);
     } catch (e) {
       if (mine === turn.current) setError(apiMessage(e, t('errors.generic')));
     }
-  }, [api, items, city, t]);
+  }, [api, items, city, coupon, t]);
   useEffect(() => {
     if (ready) void reload();
   }, [ready, reload]);

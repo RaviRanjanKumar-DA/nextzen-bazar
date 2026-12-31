@@ -10,6 +10,7 @@ export const ADMIN_PERMISSIONS = [
   'orders.read.all',
   'kyc.approve',
   'catalog.manage.all',
+  'payouts.manage',
 ];
 
 /** Readable message from an API error, including field-level validation messages. */

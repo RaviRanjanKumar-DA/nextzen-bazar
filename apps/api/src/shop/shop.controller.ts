@@ -12,15 +12,18 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   cartSchema,
+  couponCodeSchema,
   checkoutSchema,
   orderCancelSchema,
   orderListSchema,
   productQuerySchema,
+  returnRequestSchema,
   reviewSchema,
   type CartLine,
   type CheckoutData,
   type OrderListQuery,
   type ProductQuery,
+  type ReturnRequestData,
 } from '@nextzen/shared';
 import { z } from 'zod';
 import {
@@ -33,9 +36,12 @@ import {
 import { ZodPipe } from '../common/zod.pipe';
 import { CartService } from './cart.service';
 import { CatalogService } from './catalog.service';
+import { CouponsService } from './coupons.service';
 import { OrdersService } from './orders.service';
+import { ReturnsService } from './returns.service';
 
 const quoteQuery = z.object({ city: z.string().max(60) });
+const myQuoteQuery = quoteQuery.extend({ coupon: couponCodeSchema.optional() });
 
 /** Pages are rendered by the web server, so many customers share its one IP address. */
 const BROWSE = { limit: 3000, windowSec: 60 };
@@ -48,6 +54,7 @@ export class ShopController {
   constructor(
     private readonly catalog: CatalogService,
     private readonly cart: CartService,
+    private readonly coupons: CouponsService,
   ) {}
 
   @Get('categories')
@@ -71,6 +78,12 @@ export class ShopController {
   @ApiOperation({ summary: 'A shop: name, address and licence numbers' })
   store(@Param('slug') slug: string) {
     return this.catalog.shop(slug);
+  }
+
+  @Get('coupons')
+  @ApiOperation({ summary: 'Coupons open to everyone right now' })
+  openCoupons() {
+    return this.coupons.open();
   }
 
   @Get('sitemap')
@@ -99,6 +112,7 @@ export class OrdersController {
   constructor(
     private readonly cart: CartService,
     private readonly orders: OrdersService,
+    private readonly returns: ReturnsService,
   ) {}
 
   @Get('cart')
@@ -123,6 +137,20 @@ export class OrdersController {
     @Body(new ZodPipe(cartSchema)) b: { items: CartLine[] },
   ) {
     return this.cart.merge(u.id, b.items);
+  }
+
+  @Post('cart/quote')
+  @HttpCode(200)
+  @RequirePermissions('orders.create')
+  @RateLimit({ limit: 60, windowSec: 60 }) // also slows down guessing codes
+  @ApiOperation({ summary: 'Price a cart with my coupon' })
+  quote(
+    @CurrentUser() u: RequestUser,
+    @Query(new ZodPipe(myQuoteQuery)) q: z.output<typeof myQuoteQuery>,
+    @Body(new ZodPipe(cartSchema)) b: { items: CartLine[] },
+  ) {
+    const ask = q.coupon ? { code: q.coupon, customerId: u.id } : undefined;
+    return this.cart.quote(b.items, q.city, ask);
   }
 
   @Post('orders')
@@ -154,6 +182,29 @@ export class OrdersController {
     @Body(new ZodPipe(orderCancelSchema)) b: { reason: string },
   ) {
     return this.orders.customerCancel(u.id, id, b.reason);
+  }
+
+  @Post('orders/:id/returns')
+  @HttpCode(200)
+  @RequirePermissions('orders.read.own')
+  @ApiOperation({ summary: 'Ask to send items back' })
+  askReturn(
+    @CurrentUser() u: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(returnRequestSchema)) b: ReturnRequestData,
+  ) {
+    return this.returns.request(u.id, id, b);
+  }
+
+  @Post('orders/:id/returns/:returnId/cancel')
+  @HttpCode(200)
+  @RequirePermissions('orders.read.own')
+  cancelReturn(
+    @CurrentUser() u: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('returnId', ParseUUIDPipe) returnId: string,
+  ) {
+    return this.returns.cancel(u.id, id, returnId);
   }
 
   @Post('orders/:id/items/:itemId/review')

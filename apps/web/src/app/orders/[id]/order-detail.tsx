@@ -5,6 +5,7 @@ import {
   formatDateTimeIST,
   formatINR,
   OPEN_ORDER,
+  OPEN_RETURN,
   ORDER_FLOW,
   telLink,
   type OrderView,
@@ -23,6 +24,7 @@ import { Notice } from '@/components/ui/notice';
 import { formatPhone } from '@/lib/auth-utils';
 import { useAction, useLoad, useLoggedIn } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
+import { OrderReturns } from './order-returns';
 
 const REFRESH_MS = 20_000;
 
@@ -37,7 +39,8 @@ export function OrderDetail({ id }: { id: string }) {
   useEffect(() => setFresh(new URLSearchParams(location.search).has('new')), []);
 
   // Live status while the order is on its way (paused in a background tab).
-  const open = !!o && OPEN_ORDER.includes(o.status);
+  const open =
+    !!o && (OPEN_ORDER.includes(o.status) || o.returns.some((r) => OPEN_RETURN.includes(r.status)));
   useEffect(() => {
     if (!open) return;
     const timer = setInterval(() => !document.hidden && void reload(), REFRESH_MS);
@@ -145,15 +148,29 @@ export function OrderDetail({ id }: { id: string }) {
             <dt>{t('cart.delivery')}</dt>
             <dd>{o.deliveryPaise ? formatINR(o.deliveryPaise) : t('cart.free')}</dd>
           </div>
+          {o.discountPaise > 0 && (
+            <div className="flex justify-between text-success">
+              <dt>{t('coupon.discount', { code: o.couponCode ?? '' })}</dt>
+              <dd>− {formatINR(o.discountPaise)}</dd>
+            </div>
+          )}
           <div className="flex justify-between text-lg font-bold">
             <dt>{t('cart.total')}</dt>
             <dd>{formatINR(o.totalPaise)}</dd>
           </div>
+          {o.refundedPaise > 0 && (
+            <div className="flex justify-between font-semibold">
+              <dt>{t('returns.refunded')}</dt>
+              <dd>{formatINR(o.refundedPaise)}</dd>
+            </div>
+          )}
           <p className="text-sm text-text-muted">
             {t('checkout.cod')} · {t(`orders.pay_${o.paymentStatus}`)}
           </p>
         </dl>
       </Card>
+
+      <OrderReturns o={o} onChange={setData} />
 
       <Card>
         <h2 className="mb-1 font-bold">{t('checkout.deliverTo')}</h2>

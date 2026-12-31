@@ -11,8 +11,10 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  accountPageSchema,
   bookingListSchema,
   extraChargeSchema,
+  partnerUpiSchema,
   providerJobUpdateSchema,
   providerProfileSchema,
   type BookingListQuery,
@@ -23,6 +25,7 @@ import {
 import { z } from 'zod';
 import { CurrentUser, RequirePermissions, type RequestUser } from '../access/decorators';
 import { ZodPipe } from '../common/zod.pipe';
+import { LedgerService } from '../accounts/ledger.service';
 import { BookingsService } from './bookings.service';
 import { ProvidersService } from './providers.service';
 
@@ -36,6 +39,7 @@ export class ProviderController {
   constructor(
     private readonly providers: ProvidersService,
     private readonly bookings: BookingsService,
+    private readonly ledger: LedgerService,
   ) {}
 
   @Get()
@@ -115,5 +119,25 @@ export class ProviderController {
     @Body(new ZodPipe(extraChargeSchema)) b: ExtraCharge,
   ) {
     return this.bookings.setExtra(await this.providers.require(u.id), id, b);
+  }
+
+  @Get('account')
+  @RequirePermissions('payouts.read.own')
+  @ApiOperation({ summary: 'What I owe, what I am owed, and every line of it' })
+  async account(
+    @CurrentUser() u: RequestUser,
+    @Query(new ZodPipe(accountPageSchema)) q: { page: number },
+  ) {
+    return this.ledger.account('provider', (await this.providers.require(u.id)).id, q.page);
+  }
+
+  @Put('account/upi')
+  @RequirePermissions('payouts.read.own')
+  @ApiOperation({ summary: 'UPI ID my money is sent to' })
+  async setUpi(
+    @CurrentUser() u: RequestUser,
+    @Body(new ZodPipe(partnerUpiSchema)) b: { upiId: string },
+  ) {
+    return this.ledger.setUpi('provider', (await this.providers.require(u.id)).id, b.upiId);
   }
 }

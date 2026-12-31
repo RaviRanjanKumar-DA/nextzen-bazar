@@ -29,6 +29,7 @@ import {
   type ServiceSlot,
   type SlotQuery,
 } from '@nextzen/shared';
+import { LedgerService } from '../accounts/ledger.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { average, ServiceCatalogService, taking } from './service-catalog.service';
@@ -71,6 +72,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly catalog: ServiceCatalogService,
     private readonly audit: AuditService,
+    private readonly ledger: LedgerService,
   ) {}
 
   onModuleInit(): void {
@@ -569,11 +571,19 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     await tx.bookingEvent.create({
       data: { bookingId: b.id, status: to, note: reason, actorId },
     });
-    if (to === 'completed' && b.providerId)
+    if (to === 'completed' && b.providerId) {
       await tx.serviceProvider.update({
         where: { id: b.providerId },
         data: { jobsDone: { increment: 1 } },
       });
+      // The worker has the cash, so the worker owes us the commission.
+      await this.ledger.post(tx, 'provider', b.providerId, {
+        kind: 'commission',
+        amountPaise: -b.commissionPaise,
+        bookingId: b.id,
+        key: `booking:${b.id}:commission`,
+      });
+    }
   }
 
   private view(b: Row, as: Viewer): BookingView {

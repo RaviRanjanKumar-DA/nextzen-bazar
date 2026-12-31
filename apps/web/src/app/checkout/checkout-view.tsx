@@ -9,6 +9,7 @@ import { useCart } from '@/components/cart-provider';
 import { useI18n } from '@/components/i18n-provider';
 import { useSession } from '@/components/session-provider';
 import { EmptyState } from '@/components/shop/bits';
+import { CouponBox } from '@/components/shop/coupon-box';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
@@ -29,6 +30,7 @@ export function CheckoutView() {
   const addresses = useAddresses();
   const { list, address } = addresses;
   const [note, setNote] = useState('');
+  const [coupon, setCoupon] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function CheckoutView() {
     checkoutId.current = crypto.randomUUID();
   }, []);
 
-  const { quote, error: quoteError, reload } = useQuote(address?.city ?? null);
+  const { quote, error: quoteError, reload } = useQuote(address?.city ?? null, coupon);
 
   async function place() {
     if (!address || !quote) return;
@@ -52,6 +54,7 @@ export function CheckoutView() {
         paymentMethod: 'cod',
         expectedTotalPaise: quote.totalPaise,
         ...(note.trim() ? { note } : {}),
+        ...(quote.coupon && !quote.coupon.problem ? { coupon: quote.coupon.code } : {}),
       });
       setDone(true); // before the cart empties, so "empty cart" never flashes
       remove(items.map((i) => i.variantId));
@@ -63,7 +66,9 @@ export function CheckoutView() {
           ? t('checkout.priceChanged')
           : why === 'cart_changed'
             ? t('checkout.cartChanged')
-            : apiMessage(e, t('errors.generic')),
+            : why === 'coupon'
+              ? t('coupon.changed')
+              : apiMessage(e, t('errors.generic')),
       );
       void reload();
       setBusy(false);
@@ -129,6 +134,7 @@ export function CheckoutView() {
                 )),
               )}
             </ul>
+            <CouponBox quote={quote} code={coupon} onCode={setCoupon} />
             <Totals quote={quote} />
             {error && <Notice kind="error">{error}</Notice>}
             {!quote.canOrder ? (

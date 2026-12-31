@@ -26,6 +26,7 @@ export function useProvider() {
 const TABS = [
   { href: '/provider', key: 'provider.home' },
   { href: '/provider/jobs', key: 'provider.jobs' },
+  { href: '/provider/account', key: 'payouts.title' },
   { href: '/provider/settings', key: 'provider.settings' },
 ] as const;
 

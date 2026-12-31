@@ -137,6 +137,7 @@ Admins    │  (SEO, PWA)  │   │  (Expo) And+iOS   │   │                
 **Key design rules**
 
 - **Shop orders and service bookings have their own tables** (`orders`, `bookings`) because their steps differ (stock and packing vs. a worker and a time slot). Both use the same payment method, payment status and commission fields, so payments and payouts can treat them alike, and the customer switches between them on one screen.
+- **Partner accounts are one ledger** (`ledger_entries`): commission, coupon money, returns and payments are lines that are only ever added, and the balance is their sum. A return is settled by the shop in cash and closed with the customer’s code, so no customer money is stored by us.
 - **Money in paise (integers)**, never decimals. **Times stored in UTC, shown in IST.**
 - **Ledger-based wallet** — balance is calculated from transactions, never edited directly.
 - **Webhooks are idempotent** — each incoming payment/WhatsApp event is stored once and processed once.

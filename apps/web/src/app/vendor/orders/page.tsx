@@ -61,6 +61,11 @@ function OrderCard({ o, onChange }: { o: OrderView; onChange: () => void }) {
           {t('vendor.commission', { amount: formatINR(o.commissionPaise ?? 0) })}
         </span>
       </p>
+      {o.discountPaise > 0 && (
+        <p className="text-sm font-semibold text-success">
+          {t('payouts.couponLine', { amount: formatINR(o.discountPaise) })}
+        </p>
+      )}
       <div>
         <p className="font-semibold">
           {o.ship.name} · {formatPhone(o.ship.phone)}

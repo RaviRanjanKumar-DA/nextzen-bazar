@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import {
   MAX_CART_LINES,
   MAX_QTY,
+  splitAmount,
   type CartLine,
   type CartProblem,
   type CartQuote,
@@ -10,6 +11,7 @@ import {
 } from '@nextzen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogService } from './catalog.service';
+import { CouponsService, type CouponAsk } from './coupons.service';
 import { ShopSettingsService } from './shop-settings.service';
 
 /** The quote plus the ids checkout needs (never sent to the browser). */
@@ -17,6 +19,7 @@ export interface InternalQuote {
   quote: CartQuote;
   vendorIds: Map<string, string>; // shop slug → vendor id
   ownerIds: Set<string>; // users who own these shops
+  couponId: string | null;
 }
 
 @Injectable()
@@ -25,6 +28,7 @@ export class CartService {
     private readonly prisma: PrismaService,
     private readonly catalog: CatalogService,
     private readonly settings: ShopSettingsService,
+    private readonly coupons: CouponsService,
   ) {}
 
   async get(userId: string): Promise<{ items: CartLine[] }> {
@@ -67,8 +71,8 @@ export class CartService {
     return this.replace(userId, items.slice(-MAX_CART_LINES));
   }
 
-  async quote(items: CartLine[], citySlug: string): Promise<CartQuote> {
-    return (await this.price(items, citySlug)).quote;
+  async quote(items: CartLine[], citySlug: string, coupon?: CouponAsk): Promise<CartQuote> {
+    return (await this.price(items, citySlug, this.prisma, coupon)).quote;
   }
 
   /** The one place cart prices are worked out: used by the cart page and again at checkout. */
@@ -76,6 +80,7 @@ export class CartService {
     items: CartLine[],
     citySlug: string,
     db: Prisma.TransactionClient = this.prisma,
+    ask?: CouponAsk,
   ): Promise<InternalQuote> {
     const [settings, city, rows] = await Promise.all([
       this.settings.get(),
@@ -134,6 +139,7 @@ export class CartService {
         lines: [],
         subtotalPaise: 0,
         deliveryPaise: 0,
+        discountPaise: 0,
         toFreeDeliveryPaise: 0,
       };
       shop.lines.push(line);
@@ -154,10 +160,18 @@ export class CartService {
     const sum = (f: (s: (typeof list)[number]) => number) => list.reduce((n, s) => n + f(s), 0);
     const subtotalPaise = sum((s) => s.subtotalPaise);
     const deliveryPaise = sum((s) => s.deliveryPaise);
-    const totalPaise = subtotalPaise + deliveryPaise;
+    const coupon = ask ? await this.coupons.apply(ask, subtotalPaise, db) : null;
+    const discountPaise = coupon?.discountPaise ?? 0;
+    const shares = splitAmount(
+      discountPaise,
+      list.map((s) => s.subtotalPaise),
+    );
+    list.forEach((s, i) => (s.discountPaise = shares[i]!));
+    const totalPaise = subtotalPaise + deliveryPaise - discountPaise;
     const missing = items.filter((i) => !byId.has(i.variantId)).map((i) => i.variantId);
     return {
       vendorIds,
+      couponId: coupon?.id ?? null,
       ownerIds: new Set(rows.map((r) => r.product.vendor.userId)),
       quote: {
         shops: list,
@@ -165,6 +179,8 @@ export class CartService {
         mrpPaise,
         subtotalPaise,
         deliveryPaise,
+        discountPaise,
+        coupon: coupon?.applied ?? null,
         totalPaise,
         canOrder:
           totalPaise > 0 && !missing.length && list.every((s) => s.lines.every((l) => !l.problem)),

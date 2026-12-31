@@ -21,6 +21,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   const { busy, error, setError, run } = useAction();
   const [saved, setSaved] = useState(false);
   const [percent, setPercent] = useState(String(initial.commissionPercent));
+  const [days, setDays] = useState(String(initial.returnDays));
   const [cod, setCod] = useState(initial.codEnabled);
   const [money, setMoney] = useState(() => MONEY.map((k) => String(initial[k] / 100)));
   const submit = (e: FormEvent) => {
@@ -36,6 +37,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
         deliveryPaise,
         freeDeliveryAbovePaise,
         codMaxPaise,
+        returnDays: Number(days),
       });
       setSaved(true);
     });
@@ -51,6 +53,16 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
           step={0.1}
           value={percent}
           onChange={(e) => setPercent(e.target.value)}
+        />
+      </Field>
+      <Field label={t('adminOffers.returnDays')}>
+        <Input
+          required
+          type="number"
+          min={1}
+          max={30}
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
         />
       </Field>
       {MONEY.map((k, i) => (
@@ -104,9 +116,20 @@ export default function AdminShopPage() {
           <h2 className="mb-1 text-lg font-bold">{t('shop.categories')}</h2>
           <div className="divide-y divide-border">
             {cats.data.map((c) => (
-              <CategoryRow key={c.id} base="/admin/shop/categories" c={c} onSaved={cats.setData} />
+              <CategoryRow
+                withReturns
+                key={c.id}
+                base="/admin/shop/categories"
+                c={c}
+                onSaved={cats.setData}
+              />
             ))}
-            <CategoryRow base="/admin/shop/categories" c={null} onSaved={cats.setData} />
+            <CategoryRow
+              withReturns
+              base="/admin/shop/categories"
+              c={null}
+              onSaved={cats.setData}
+            />
           </div>
         </Card>
       )}
