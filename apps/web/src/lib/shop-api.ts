@@ -1,9 +1,11 @@
 import type { CategoryView, ProductList, ProductView, ShopView } from '@nextzen/shared';
+import { webServerHeaders } from './web-server';
 
 /** GET from the shop API on the server. null = not found or unreachable; pages show a clear message. */
 async function get<T>(path: string, revalidate = 0): Promise<T | null> {
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/v1/shop${path}`, {
+      headers: webServerHeaders(),
       ...(revalidate ? { next: { revalidate } } : { cache: 'no-store' }),
       signal: AbortSignal.timeout(5000),
     });

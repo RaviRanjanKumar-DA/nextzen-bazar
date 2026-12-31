@@ -1,6 +1,6 @@
-import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Public, RateLimit } from '../access/decorators';
 import { HealthService } from './health.service';
 
@@ -17,6 +17,12 @@ export class HealthController {
   @ApiOperation({ summary: 'Liveness: the process is running (no dependency checks)' })
   live() {
     return { status: 'ok' };
+  }
+
+  @Get('ip')
+  @ApiOperation({ summary: 'Your own address as the API sees it (to check the proxy settings)' })
+  ip(@Req() req: Request) {
+    return { ip: req.ip ?? null };
   }
 
   @Get()

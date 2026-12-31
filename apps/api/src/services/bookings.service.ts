@@ -8,9 +8,10 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { Prisma, type ServiceProvider } from '@prisma/client';
+import { Prisma, type Booking, type ServiceProvider } from '@prisma/client';
 import {
   bookingNumber,
+  formatINR,
   canChangeBooking,
   jobEnd,
   MAX_JOB_MINUTES,
@@ -30,6 +31,7 @@ import {
   type SlotQuery,
 } from '@nextzen/shared';
 import { LedgerService } from '../accounts/ledger.service';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { average, ServiceCatalogService, taking } from './service-catalog.service';
@@ -73,6 +75,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     private readonly catalog: ServiceCatalogService,
     private readonly audit: AuditService,
     private readonly ledger: LedgerService,
+    private readonly alerts: AlertsService,
   ) {}
 
   onModuleInit(): void {
@@ -87,7 +90,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async lockCity(tx: Tx, cityId: string): Promise<void> {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`services:${cityId}`}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`services:${cityId}`})::bigint)`;
   }
 
   // ─── Free time ───
@@ -188,7 +191,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         const { categoryId } = items[0]!.s;
         await this.checkSlot(tx, { cityId: city.id, categoryId, minutes, start });
 
-        await tx.booking.create({
+        const saved = await tx.booking.create({
           data: {
             requestId: b.requestId,
             customerId,
@@ -226,6 +229,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
             events: { create: { status: 'requested', actorId: customerId } },
           },
         });
+        await this.tellWorkers(tx, saved);
       },
       { timeout: 15_000 },
     );
@@ -571,6 +575,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
     await tx.bookingEvent.create({
       data: { bookingId: b.id, status: to, note: reason, actorId },
     });
+    await this.tell(tx, b, to, actorId, reason, data);
     if (to === 'completed' && b.providerId) {
       await tx.serviceProvider.update({
         where: { id: b.providerId },
@@ -583,6 +588,62 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
         bookingId: b.id,
         key: `booking:${b.id}:commission`,
       });
+    }
+  }
+
+  /** A job is free: every worker who could take it hears about it. */
+  private async tellWorkers(tx: Tx, b: Booking, except?: string | null): Promise<void> {
+    const workers = await tx.serviceProvider.findMany({
+      where: {
+        ...taking(b.cityId),
+        ...(except ? { id: { not: except } } : {}),
+        skills: { some: { categoryId: b.categoryId } },
+        bookings: {
+          none: {
+            status: { in: BUSY },
+            slotStart: { lt: b.slotEnd },
+            slotEnd: { gt: b.slotStart },
+          },
+        },
+      },
+      select: { userId: true },
+    });
+    const to = workers.map((w) => w.userId);
+    const vars = { ref: bookingNumber(b.number), amount: formatINR(b.totalPaise) };
+    await this.alerts.add(tx, 'job_new', to, { path: '/provider', vars, by: b.customerId });
+  }
+
+  private async tell(
+    tx: Tx,
+    b: Row,
+    to: BookingStatus,
+    by: string | null,
+    reason: string | null,
+    data: Prisma.BookingUncheckedUpdateManyInput,
+  ): Promise<void> {
+    const vars = { ref: bookingNumber(b.number) };
+    const event = {
+      requested: 'booking_waiting',
+      assigned: 'booking_assigned',
+      on_the_way: 'booking_on_the_way',
+      in_progress: 'booking_started',
+      completed: 'booking_completed',
+      cancelled: reason === NO_WORKER ? 'booking_no_worker' : 'booking_cancelled',
+    } as const;
+    await this.alerts.add(tx, event[to], b.customerId, { path: `/bookings/${b.id}`, vars, by });
+
+    const worker = { path: '/provider/jobs', vars, by };
+    if (b.provider && (to === 'requested' || to === 'assigned' || to === 'cancelled'))
+      await this.alerts.add(tx, 'job_cancelled', b.provider.userId, worker);
+    if (to === 'assigned') {
+      const id = data.providerId as string;
+      const { userId } = await tx.serviceProvider.findUniqueOrThrow({ where: { id } });
+      await this.alerts.add(tx, 'job_assigned', userId, worker);
+    }
+    if (to === 'requested') {
+      const slotStart = (data.slotStart as Date | undefined) ?? b.slotStart;
+      const slotEnd = (data.slotEnd as Date | undefined) ?? b.slotEnd;
+      await this.tellWorkers(tx, { ...b, slotStart, slotEnd }, b.providerId);
     }
   }
 

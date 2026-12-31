@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { createContext, useContext, type ReactNode } from 'react';
 import { useI18n } from '@/components/i18n-provider';
 import { useSession } from '@/components/session-provider';
+import { AlertSwitch } from '@/components/alerts/alert-switch';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
@@ -117,7 +118,10 @@ export function VendorShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="py-6">{children}</div>
+        <div className="flex flex-col gap-4 py-6">
+          <AlertSwitch onlyWhenOff />
+          <div>{children}</div>
+        </div>
       </div>
     </Ctx.Provider>
   );

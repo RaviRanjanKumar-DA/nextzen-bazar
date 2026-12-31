@@ -4,7 +4,8 @@ import { AuthService } from './auth.service';
 import { GoogleVerifier } from './google.verifier';
 import { OtpService } from './otp.service';
 import { TwoFactorService } from './two-factor.service';
-import { MockSmsSender, SMS_SENDER } from './sms.sender';
+import { makeSmsSender, SMS_SENDER } from './sms.sender';
+import { ENV } from '../config/env';
 
 @Module({
   controllers: [AuthController],
@@ -13,8 +14,7 @@ import { MockSmsSender, SMS_SENDER } from './sms.sender';
     OtpService,
     GoogleVerifier,
     TwoFactorService,
-    // Real SMS/WhatsApp adapters are selected by SMS_PROVIDER in Step 26.
-    { provide: SMS_SENDER, useClass: MockSmsSender },
+    { provide: SMS_SENDER, inject: [ENV], useFactory: makeSmsSender },
   ],
   exports: [TwoFactorService],
 })

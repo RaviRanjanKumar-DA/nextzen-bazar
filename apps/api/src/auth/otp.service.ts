@@ -1,9 +1,12 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import {
+  BadGatewayException,
   HttpException,
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type Redis from 'ioredis';
@@ -22,6 +25,8 @@ const RESEND_COOLDOWN_SEC = 30;
  */
 @Injectable()
 export class OtpService {
+  private readonly log = new Logger('Otp');
+
   constructor(
     @Inject(ENV) private readonly env: Env,
     @Inject(REDIS) private readonly redis: Redis,
@@ -33,6 +38,8 @@ export class OtpService {
     channel: 'sms' | 'whatsapp',
     ip: string,
   ): Promise<{ expiresInSec: number; resendInSec: number }> {
+    if (this.env.SMS_PROVIDER === 'none')
+      throw new ServiceUnavailableException('Login by code is not available yet');
     if (await this.redis.exists(`otp:cooldown:${phone}`)) {
       throw new HttpException(
         { message: 'Please wait a few seconds before requesting another code' },
@@ -63,7 +70,13 @@ export class OtpService {
       .del(`otp:attempts:${phone}`)
       .set(`otp:cooldown:${phone}`, '1', 'EX', RESEND_COOLDOWN_SEC)
       .exec();
-    await this.sms.sendOtp(phone, code, channel);
+    try {
+      await this.sms.sendOtp(phone, code, channel);
+    } catch (e) {
+      this.log.error((e as Error).message);
+      await this.redis.del(`otp:cooldown:${phone}`); // they may try again at once
+      throw new BadGatewayException('We could not send the code. Please try again.');
+    }
     return { expiresInSec: this.env.OTP_TTL_SECONDS, resendInSec: RESEND_COOLDOWN_SEC };
   }
 

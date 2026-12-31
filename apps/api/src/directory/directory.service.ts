@@ -42,6 +42,8 @@ export const item = (r: Row, distanceKm: number | null = null): DirectoryItem =>
 /** Public search over real shops, services and places. Only published listings are ever returned. */
 @Injectable()
 export class DirectoryService {
+  private strict?: Promise<boolean>;
+
   constructor(private readonly prisma: PrismaService) {}
 
   async cities(): Promise<DirectoryCity[]> {
@@ -98,7 +100,11 @@ export class DirectoryService {
     if (found.total || !tokens.length) return { ...found, fuzzy: false };
 
     // Nothing matched: try close spellings ("farmacy", "jwellers").
-    const close = tokens.map((t) => Prisma.sql`strict_word_similarity(${t}, l.search_text) >= 0.4`);
+    const alike = (await this.hasStrict()) ? 'strict_word_similarity' : 'word_similarity';
+    const close = tokens.map(
+      (t) =>
+        Prisma.sql`${Prisma.raw(alike)}(${t}, l.search_text) >= ${alike[0] === 's' ? 0.4 : 0.5}::real`,
+    );
     const similar = await this.run([...base, ...close], query, tokens);
     return { ...similar, fuzzy: similar.total > 0 };
   }
@@ -120,6 +126,19 @@ export class DirectoryService {
         updatedAt: r.sourceUpdatedAt?.toISOString().slice(0, 10) ?? null,
       },
     };
+  }
+
+  /** Whole-word comparing came with PostgreSQL 11; a server may still have version 10. */
+  private hasStrict(): Promise<boolean> {
+    this.strict ??= this.prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'strict_word_similarity') AS ok`.then(
+      (r) => r[0]!.ok,
+      (e: unknown) => {
+        this.strict = undefined;
+        throw e;
+      },
+    );
+    return this.strict;
   }
 
   private async city(slug: string): Promise<City> {

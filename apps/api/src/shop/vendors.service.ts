@@ -22,6 +22,7 @@ import {
   type VendorView,
 } from '@nextzen/shared';
 import { AccessService } from '../access/access.service';
+import { AlertsService } from '../alerts/alerts.service';
 import { AuditService } from '../audit/audit.service';
 import { PRODUCT_IMAGE } from '../files/files.module';
 import { PrismaService } from '../prisma/prisma.service';
@@ -87,6 +88,7 @@ export class VendorsService {
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly alerts: AlertsService,
   ) {}
 
   // ─── The shop itself ───
@@ -141,6 +143,12 @@ export class VendorsService {
         },
         tx,
       );
+      if (!old || old.status === 'rejected')
+        await this.alerts.add(tx, 'staff_shop', await this.alerts.staff(tx, 'kyc.approve'), {
+          path: '/admin/vendors',
+          vars: { name: b.shopName },
+          by: userId,
+        });
       return saved;
     });
     return { vendor: vendorView(v) };
@@ -378,6 +386,7 @@ export class VendorsService {
         },
         tx,
       );
+      await this.alerts.add(tx, `shop_${d.status}`, v.userId, { path: '/vendor' });
       return row;
     });
     await this.access.invalidate(v.userId);

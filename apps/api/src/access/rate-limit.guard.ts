@@ -10,6 +10,7 @@ import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
 import type Redis from 'ioredis';
 import { REDIS } from '../redis/redis.module';
+import { isWebServer } from './client-ip';
 import { RATE_LIMIT, type AuthedRequest, type RateLimitOptions } from './decorators';
 
 /** Default: 120 requests/minute per IP, per route. Routes can tighten or disable it with @RateLimit(). */
@@ -36,6 +37,7 @@ export class RateLimitGuard implements CanActivate {
     const { limit, windowSec } = opts ?? DEFAULT_RATE_LIMIT;
 
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
+    if (isWebServer(req)) return true; // pages it builds for everybody
     const res = ctx.switchToHttp().getResponse<Response>();
     const route = `${ctx.getClass().name}.${ctx.getHandler().name}`;
     const who = req.ip ?? req.socket.remoteAddress ?? 'unknown';

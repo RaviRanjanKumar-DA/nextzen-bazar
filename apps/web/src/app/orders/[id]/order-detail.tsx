@@ -12,6 +12,7 @@ import {
 } from '@nextzen/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { AlertSwitch } from '@/components/alerts/alert-switch';
 import { useI18n } from '@/components/i18n-provider';
 import { RateForm } from '@/components/rate-form';
 import { useSession } from '@/components/session-provider';
@@ -72,7 +73,12 @@ export function OrderDetail({ id }: { id: string }) {
       <Link href="/orders" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
         ← {t('nav.orders')}
       </Link>
-      {fresh && <Notice kind="ok">{t('orders.thanks')}</Notice>}
+      {fresh && (
+        <>
+          <Notice kind="ok">{t('orders.thanks')}</Notice>
+          <AlertSwitch onlyWhenOff />
+        </>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold">{o.number}</h1>

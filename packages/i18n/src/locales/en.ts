@@ -1,9 +1,11 @@
+import { alertsEn } from './alerts.en.js';
 import { offersEn } from './offers.en.js';
 import { servicesEn } from './services.en.js';
 import { shopEn } from './shop.en.js';
 
 /** English strings. This file defines the key set; hi.ts must match it exactly (checked by TypeScript). */
 export const en = {
+  ...alertsEn,
   ...offersEn,
   ...shopEn,
   ...servicesEn,

@@ -1,0 +1,11 @@
+# Belongs to the server. Updates never touch these.
+/.env
+/uploads/
+/backups/
+/logs/
+/tmp/
+/public/
+/node_modules
+/stderr.log
+/.htaccess
+/.failed-version

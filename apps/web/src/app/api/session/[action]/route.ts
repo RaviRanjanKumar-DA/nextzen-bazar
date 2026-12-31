@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { AuthResult } from '@nextzen/shared';
+import { webServerHeaders } from '@/lib/web-server';
 import {
   isSameOrigin,
   REFRESH_COOKIE,
@@ -23,9 +24,11 @@ const LOGIN_PATHS: Record<string, string> = {
 
 function forwardHeaders(req: NextRequest): HeadersInit {
   const h: Record<string, string> = { 'content-type': 'application/json' };
-  // Real client IP for the API's rate limits and audit log (API trusts loopback proxies).
+  // The visitor's own address, for the API's limits and audit log.
   const xff = req.headers.get('x-forwarded-for');
   if (xff) h['x-forwarded-for'] = xff;
+  const ip = req.headers.get('x-real-ip') ?? xff?.split(',')[0]?.trim();
+  Object.assign(h, webServerHeaders(ip));
   for (const k of ['user-agent', 'accept-language']) {
     const v = req.headers.get(k);
     if (v) h[k] = v;
