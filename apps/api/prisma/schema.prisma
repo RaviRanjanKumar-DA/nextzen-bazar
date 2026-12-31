@@ -140,25 +140,26 @@ model User {
   passwordHash    String?    @map("password_hash") @db.VarChar(255)
   passwordSetAt   DateTime?  @map("password_set_at")
 
-  identities      UserIdentity[]
-  refreshTokens   RefreshToken[]
-  devices         Device[]
-  roles           UserRole[]
-  consents        Consent[]
-  kycDocuments    KycDocument[]   @relation("KycOwner")
-  kycReviewed     KycDocument[]   @relation("KycReviewer")
-  addresses       Address[]
-  files           File[]
-  wallet          Wallet?
-  notifications   Notification[]
-  tickets         SupportTicket[] @relation("TicketCustomer")
-  ticketsAssigned SupportTicket[] @relation("TicketAgent")
-  ticketMessages  TicketMessage[]
-  auditLogs       AuditLog[]
-  vendor          Vendor?
-  cartItems       CartItem[]
-  orders          Order[]
-  productReviews  ProductReview[]
+  identities        UserIdentity[]
+  refreshTokens     RefreshToken[]
+  devices           Device[]
+  roles             UserRole[]
+  consents          Consent[]
+  kycDocuments      KycDocument[]      @relation("KycOwner")
+  kycReviewed       KycDocument[]      @relation("KycReviewer")
+  addresses         Address[]
+  files             File[]
+  wallet            Wallet?
+  notifications     Notification[]
+  tickets           SupportTicket[]    @relation("TicketCustomer")
+  ticketsAssigned   SupportTicket[]    @relation("TicketAgent")
+  ticketMessages    TicketMessage[]
+  auditLogs         AuditLog[]
+  vendor            Vendor?
+  cartItems         CartItem[]
+  orders            Order[]
+  productReviews    ProductReview[]
+  directoryListings DirectoryListing[]
 
   @@index([status])
   @@map("users")
@@ -863,6 +864,8 @@ enum DirectoryStatus {
   published
   review
   hidden
+  pending // added by its owner, waiting for staff
+  rejected // staff said no; the owner sees why and can correct it
 }
 
 /// Public "find a shop or service" categories, loaded from data/directory/categories.json.
@@ -894,8 +897,8 @@ model DirectoryListing {
   pincode         String?         @db.Char(6)
   phone           String?         @db.VarChar(15)
   website         String?         @db.VarChar(300)
-  lat             Decimal         @db.Decimal(9, 6)
-  lng             Decimal         @db.Decimal(9, 6)
+  lat             Decimal?        @db.Decimal(9, 6) // null: an owner did not share the location
+  lng             Decimal?        @db.Decimal(9, 6)
   status          DirectoryStatus @default(published)
   confidence      Decimal?        @db.Decimal(3, 2) // 0–1, how sure the source is that the place exists; null = no score
   source          String          @db.VarChar(30) // dataset we imported, e.g. "overture"
@@ -903,15 +906,20 @@ model DirectoryListing {
   provider        String          @db.VarChar(40) // who supplied it to that dataset, e.g. "meta"
   license         String          @db.VarChar(40)
   sourceUpdatedAt DateTime?       @map("source_updated_at") @db.Date
+  submittedById   String?         @map("submitted_by_id") @db.Uuid // owner who added it (source "owner")
+  statusReason    String?         @map("status_reason") @db.VarChar(255)
+  reviewedAt      DateTime?       @map("reviewed_at") // staff decided its status; imports keep that
   searchText      String          @map("search_text") // normalised; see directory/search-text.ts
   createdAt       DateTime        @default(now()) @map("created_at")
   updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at")
 
-  city     City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
-  category DirectoryCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  city        City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  category    DirectoryCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  submittedBy User?             @relation(fields: [submittedById], references: [id], onDelete: SetNull)
 
   @@unique([source, sourceId])
   @@index([cityId, status, categoryId])
+  @@index([submittedById])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("directory_listings")
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { createTranslator } from '@nextzen/i18n';
 import Link from 'next/link';
-import { Attribution, DirectoryUnavailable } from '@/components/directory/attribution';
+import { AddShopLink, Attribution, DirectoryUnavailable } from '@/components/directory/attribution';
 import { getDirectoryCities, localName } from '@/lib/directory';
 import { getLocale } from '@/lib/locale';
 import { buildMetadata } from '@/lib/seo';
@@ -43,6 +43,7 @@ export default async function CitiesPage() {
           </li>
         ))}
       </ul>
+      <AddShopLink locale={locale} />
       <Attribution locale={locale} />
     </div>
   );

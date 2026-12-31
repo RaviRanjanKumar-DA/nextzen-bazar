@@ -78,8 +78,15 @@ export function addressLine(i: DirectoryItem, locale: Locale): string {
 }
 
 /** Opens the phone's map app, or Google Maps in a browser. */
-export const directionsUrl = (i: { lat: number; lng: number }) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}`;
+export const directionsUrl = (
+  i: Pick<DirectoryItem, 'name' | 'address' | 'lat' | 'lng'>,
+  city: string,
+) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+    i.lat !== null && i.lng !== null
+      ? `${i.lat},${i.lng}`
+      : [i.name, i.address, city, 'Bihar'].filter(Boolean).join(', '),
+  )}`;
 
 export const GROUP_LABELS: Record<DirectoryGroup, MessageKey> = {
   shop: 'directory.groupShop',
@@ -151,6 +158,8 @@ export function listingJsonLd(
       ...(i.pincode ? { postalCode: i.pincode } : {}),
       addressCountry: 'IN',
     },
-    geo: { '@type': 'GeoCoordinates', latitude: i.lat, longitude: i.lng },
+    ...(i.lat !== null && i.lng !== null
+      ? { geo: { '@type': 'GeoCoordinates', latitude: i.lat, longitude: i.lng } }
+      : {}),
   };
 }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { directoryHref, GROUP_LABELS, localName, type DirectorySearch } from '@/lib/directory';
-import { Attribution } from './attribution';
+import { AddShopLink, Attribution } from './attribution';
 import { ListingCard } from './listing-card';
 import { NearMe } from './near-me';
 import { DirectorySearchForm } from './search-form';
@@ -70,6 +70,7 @@ export function CityDirectory({
       ) : (
         <Browse summary={summary} locale={locale} />
       )}
+      <AddShopLink locale={locale} />
       <Attribution locale={locale} />
     </div>
   );

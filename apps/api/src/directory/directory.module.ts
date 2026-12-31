@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AdminDirectoryController, MyListingsController } from './owner-listings.controller';
+import { OwnerListingsService } from './owner-listings.service';
 import { DirectoryController } from './directory.controller';
 import { DirectoryService } from './directory.service';
 
-/** Public city directory: real shops, services and places in Bettiah and Motihari. */
-@Module({ controllers: [DirectoryController], providers: [DirectoryService] })
+/** City directory: public search, free listings added by owners, and staff approval. */
+@Module({
+  controllers: [DirectoryController, MyListingsController, AdminDirectoryController],
+  providers: [DirectoryService, OwnerListingsService],
+})
 export class DirectoryModule {}
