@@ -62,7 +62,7 @@ export class CouponsService {
 
   /** Two checkouts with the same code run one after the other, so limits hold. */
   async lock(tx: Tx, code: string): Promise<void> {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`coupon:${code}`}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon:${code}`})::bigint)`;
   }
 
   async apply(ask: CouponAsk, subtotalPaise: number, db: Tx = this.prisma): Promise<CouponResult> {

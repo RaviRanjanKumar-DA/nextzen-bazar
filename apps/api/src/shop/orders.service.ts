@@ -309,7 +309,7 @@ export class OrdersService {
   }
 
   async lockCheckout(tx: Tx, checkoutId: string): Promise<void> {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkoutId}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${checkoutId})::bigint)`;
   }
 
   // ─── Online payment (called by CheckoutPaymentsService under the checkout's lock) ───

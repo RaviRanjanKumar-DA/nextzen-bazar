@@ -90,7 +90,7 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async lockCity(tx: Tx, cityId: string): Promise<void> {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`services:${cityId}`}, 0))`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`services:${cityId}`})::bigint)`;
   }
 
   // ─── Free time ───

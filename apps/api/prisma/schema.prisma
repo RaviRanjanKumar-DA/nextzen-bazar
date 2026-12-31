@@ -1308,3 +1308,13 @@ model DirectoryListing {
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("directory_listings")
 }
+
+/// Short-lived values when there is no Redis (REDIS_URL=postgres). Unlogged table.
+model KeyValue {
+  key       String    @id @db.VarChar(200)
+  value     String
+  expiresAt DateTime? @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("key_values")
+}

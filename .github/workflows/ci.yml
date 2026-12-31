@@ -49,3 +49,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: The server package can be built
+        run: bash scripts/package-api.sh "$RUNNER_TEMP/package"

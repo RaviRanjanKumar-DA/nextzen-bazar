@@ -33,12 +33,21 @@ const EnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     API_PORT: z.coerce.number().int().positive().default(4050),
     WEB_URL: z.string().url().default('http://localhost:3050'),
-    /** Express 'trust proxy': which hops may set X-Forwarded-For (web server, load balancer). */
-    TRUST_PROXY: z.string().default('loopback'),
+    /**
+     * Express 'trust proxy': which hops may set X-Forwarded-For (web server, load balancer).
+     * A number means that many hops, e.g. 1 when requests come over a socket (cPanel).
+     */
+    TRUST_PROXY: z
+      .string()
+      .default('loopback')
+      .transform((v) => (/^\d+$/.test(v) ? Number(v) : v)),
+    /** Shared with the website's server, so its calls count as the visitor's own (see client-ip.ts). */
+    WEB_PROXY_SECRET: z.string().default(''),
     /** Extra browser origins allowed by CORS, comma-separated (e.g. the Expo web preview). Native apps need none. */
     CORS_EXTRA_ORIGINS: z.string().default(''),
     DATABASE_URL: z.string().startsWith('postgresql://'),
-    REDIS_URL: z.string().startsWith('redis://'),
+    /** redis://… or `postgres`: keep login codes, limits and caches in the database (no Redis). */
+    REDIS_URL: z.string().regex(/^(redis:\/\/.+|postgres)$/, 'redis://… or postgres'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
     // Auth
@@ -52,7 +61,10 @@ const EnvSchema = z
       .string()
       .regex(/^\d{4,8}$/)
       .default('123456'),
-    SMS_PROVIDER: z.enum(['mock', 'msg91', 'twilio']).default('mock'),
+    /** none = no login by code yet; staff can still use their password. */
+    SMS_PROVIDER: z.enum(['mock', 'msg91', 'none']).default('mock'),
+    MSG91_AUTH_KEY: z.string().default(''),
+    MSG91_OTP_TEMPLATE_ID: z.string().default(''),
     GOOGLE_CLIENT_ID: z.string().optional().default(''),
     /** 32 random bytes, base64 — encrypts integration secrets (AI keys etc.). `openssl rand -base64 32` */
     ENCRYPTION_KEY: z
@@ -88,6 +100,16 @@ const EnvSchema = z
             path: [k],
             message: 'needed for S3 storage',
           });
+    if (e.SMS_PROVIDER === 'msg91')
+      for (const k of ['MSG91_AUTH_KEY', 'MSG91_OTP_TEMPLATE_ID'] as const)
+        if (!e[k])
+          ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: 'needed for MSG91' });
+    if (e.WEB_PROXY_SECRET && e.WEB_PROXY_SECRET.length < 32)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['WEB_PROXY_SECRET'],
+        message: 'must be at least 32 characters',
+      });
     if (e.PAYMENT_PROVIDER === 'razorpay')
       for (const k of ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'] as const)
         if (!e[k])

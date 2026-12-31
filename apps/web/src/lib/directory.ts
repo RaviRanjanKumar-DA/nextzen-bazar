@@ -8,10 +8,12 @@ import type {
 } from '@nextzen/shared';
 import type { Locale, MessageKey } from '@nextzen/i18n';
 import type { JsonLdObject } from './seo';
+import { webServerHeaders } from './web-server.ts';
 
 /** `null` = not found; throws when the API cannot be reached, so pages can say so. */
 async function get<T>(path: string, revalidate: number): Promise<T | null> {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/v1/directory${path}`, {
+    headers: webServerHeaders(),
     ...(revalidate ? { next: { revalidate } } : { cache: 'no-store' as const }),
     signal: AbortSignal.timeout(5000),
   });

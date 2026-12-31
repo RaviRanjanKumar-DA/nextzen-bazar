@@ -74,6 +74,9 @@ importers:
       pino-pretty:
         specifier: ^13.2.0
         version: 13.2.0
+      prisma:
+        specifier: ^6.19.3
+        version: 6.19.3(typescript@5.9.3)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -114,9 +117,6 @@ importers:
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)
-      prisma:
-        specifier: ^6.19.3
-        version: 6.19.3(typescript@5.9.3)
       typescript:
         specifier: ~5.9.3
         version: 5.9.3

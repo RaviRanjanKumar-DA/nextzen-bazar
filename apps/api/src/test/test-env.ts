@@ -17,7 +17,9 @@ if (!testDb || !new URL(testDb).pathname.endsWith('/nextzen_test')) {
 }
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = testDb;
-process.env.REDIS_URL = (process.env.REDIS_URL ?? '').replace(/\/\d+$/, '') + '/15';
+const inPostgres = process.env.REDIS_URL === 'postgres'; // the whole suite can run without Redis
+if (!inPostgres)
+  process.env.REDIS_URL = (process.env.REDIS_URL ?? '').replace(/\/\d+$/, '') + '/15';
 process.env.SMS_PROVIDER = 'mock';
 process.env.GOOGLE_CLIENT_ID = '';
 process.env.STORAGE_PROVIDER = 'local';
@@ -46,6 +48,7 @@ export async function resetTestDb(): Promise<void> {
   } finally {
     await prisma.$disconnect();
   }
+  if (inPostgres) return;
   const redis = new Redis(process.env.REDIS_URL!);
   await redis.flushdb();
   await redis.quit();
