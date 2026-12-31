@@ -88,6 +88,23 @@ test('failed refresh clears tokens, calls onSessionExpired once, throws 401', as
   assert.equal(store.getAccessToken(), null);
 });
 
+test('a lost connection during the refresh keeps the login', async () => {
+  const f = (async (input: string | URL | Request) => {
+    if (String(input).endsWith('/auth/refresh')) throw new Error('offline');
+    return new Response('{}', { status: 401 });
+  }) as typeof fetch;
+  const store = createMemoryTokenStore();
+  store.setTokens(tokensFor(1));
+  const api = createApiClient({
+    baseUrl: 'http://x/v1',
+    fetch: f,
+    tokens: store,
+    onSessionExpired: () => assert.fail('logged out'),
+  });
+  await assert.rejects(api.get('/a'), (e: unknown) => e instanceof ApiError && e.isNetwork);
+  assert.equal(store.getRefreshToken(), 'refresh-1');
+});
+
 test('error responses become ApiError with code, details and requestId', async () => {
   const { f } = fakeFetch(() => ({
     status: 400,

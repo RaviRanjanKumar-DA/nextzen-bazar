@@ -6,9 +6,31 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "com.nextzenbazar.app", "supportsTablet": false },
-    "android": { "package": "com.nextzenbazar.app", "edgeToEdgeEnabled": true },
-    "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store", "expo-localization"]
+    "ios": {
+      "bundleIdentifier": "com.nextzenbazar.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.nextzenbazar.app",
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow NextZen Bazar to use your photos for products and your profile",
+          "cameraPermission": "Allow NextZen Bazar to take photos of products and of you for your profile",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

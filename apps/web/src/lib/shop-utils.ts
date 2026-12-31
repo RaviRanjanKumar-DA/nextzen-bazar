@@ -1,14 +1,7 @@
 // Pure shop helpers (no Next.js imports), used by server and browser code and by node:test.
-import type { Locale } from '@nextzen/i18n';
+export { cityName, parseRupees, productName } from '@nextzen/shared';
 
 export const CITY_COOKIE = 'nz_city';
-
-export const cityName = (c: { nameEn: string; nameHi: string }, locale: Locale) =>
-  locale === 'hi' ? c.nameHi : c.nameEn;
-
-/** Name in the reader's language; sellers may leave the Hindi name out. */
-export const productName = (p: { name: string; nameHi?: string | null }, locale: Locale) =>
-  (locale === 'hi' && p.nameHi) || p.name;
 
 export const fileUrl = (id: string) => `${process.env.NEXT_PUBLIC_API_URL}/v1/files/${id}`;
 
@@ -47,10 +40,4 @@ export function shopHref(p: ShopParams, change: ShopParams = {}, path = '/shop')
   for (const k of KEYS) if (next[k] && !(k === 'page' && next[k] === '1')) qs.set(k, next[k]);
   const s = qs.toString();
   return s ? `${path}?${s}` : path;
-}
-
-/** "249.50" → 24950 paise; null when it is not a price. */
-export function parseRupees(s: string): number | null {
-  const t = s.replace(/[,\s₹]/g, '');
-  return /^\d{1,7}(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : null;
 }

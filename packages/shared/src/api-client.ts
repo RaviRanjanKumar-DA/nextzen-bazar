@@ -167,7 +167,9 @@ export function createApiClient(opts: ApiClientOptions) {
         );
         await tokens.setTokens(r);
         return true;
-      } catch {
+      } catch (e) {
+        // A bad connection or a busy server is no reason to log anyone out.
+        if (e instanceof ApiError && (e.isNetwork || e.status === 429 || e.status >= 500)) throw e;
         await tokens.clear();
         opts.onSessionExpired?.();
         return false;

@@ -1,3 +1,4 @@
+import { mobileEn } from './mobile.en.js';
 import { whatsappEn } from './whatsapp.en.js';
 import { alertsEn } from './alerts.en.js';
 import { offersEn } from './offers.en.js';
@@ -8,6 +9,7 @@ import { shopEn } from './shop.en.js';
 export const en = {
   ...alertsEn,
   ...whatsappEn,
+  ...mobileEn,
   ...offersEn,
   ...shopEn,
   ...servicesEn,

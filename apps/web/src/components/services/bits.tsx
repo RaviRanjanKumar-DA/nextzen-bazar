@@ -1,6 +1,5 @@
-import { formatINR, type BookingStatus, type BookingView } from '@nextzen/shared';
+import { formatINR, slotLabel, type BookingStatus, type BookingView } from '@nextzen/shared';
 import type { createTranslator, Locale } from '@nextzen/i18n';
-import { slotDay, slotTime } from '@/lib/service-utils';
 import { cityName } from '@/lib/shop-utils';
 import { cn } from '@/lib/utils';
 
@@ -27,9 +26,7 @@ export function BookingChip({ t, status }: { t: T; status: BookingStatus }) {
   );
 }
 
-/** "Mon, 4 Jan · 8–10 am" */
-export const slotLabel = (start: string, locale: Locale) =>
-  `${slotDay(start, locale)} · ${slotTime(start)}`;
+export { slotLabel };
 
 /** The system writes a code instead of a sentence, so everyone reads it in their own language. */
 export const bookingReason = (t: T, reason: string | null) =>
