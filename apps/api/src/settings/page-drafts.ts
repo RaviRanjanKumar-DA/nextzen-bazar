@@ -20,11 +20,11 @@ export const PAGE_DRAFTS: Record<PageSlug, PageContent> = {
   about: {
     en: {
       title: 'About us',
-      body: `${who}\n\nOne app for shopping, home services and help nearby — starting in Patna.\n\n## Why trust us\n- Verified sellers and service providers\n- Clear prices, no hidden charges\n- Real people on support\n\n${contact}`,
+      body: `${who}\n\nOne app for shopping, home services and help nearby — starting in Bettiah and Motihari.\n\n## Why trust us\n- Verified sellers and service providers\n- Clear prices, no hidden charges\n- Real people on support\n\n${contact}`,
     },
     hi: {
       title: 'हमारे बारे में',
-      body: `${whoHi}\n\nखरीदारी, घरेलू सेवाएँ और आसपास की मदद — एक ही ऐप में, पटना से शुरुआत।\n\n## भरोसा क्यों करें\n- जाँचे-परखे विक्रेता और सेवा प्रदाता\n- साफ़ कीमतें, कोई छिपा शुल्क नहीं\n- सहायता के लिए असली लोग\n\n${contactHi}`,
+      body: `${whoHi}\n\nखरीदारी, घरेलू सेवाएँ और आसपास की मदद — एक ही ऐप में, बेतिया और मोतिहारी से शुरुआत।\n\n## भरोसा क्यों करें\n- जाँचे-परखे विक्रेता और सेवा प्रदाता\n- साफ़ कीमतें, कोई छिपा शुल्क नहीं\n- सहायता के लिए असली लोग\n\n${contactHi}`,
     },
   },
   privacy: {
@@ -60,11 +60,11 @@ export const PAGE_DRAFTS: Record<PageSlug, PageContent> = {
   shipping: {
     en: {
       title: 'Delivery policy',
-      body: `- We deliver in live cities shown in the app (Patna first).\n- The delivery time and charge are shown before you pay.\n- You get updates by SMS/WhatsApp and in the app.\n- If no one is available, the delivery partner will call you; after two failed tries the order may be cancelled and refunded.\n\n${contact}`,
+      body: `- We deliver in live cities shown in the app (Bettiah and Motihari first).\n- The delivery time and charge are shown before you pay.\n- You get updates by SMS/WhatsApp and in the app.\n- If no one is available, the delivery partner will call you; after two failed tries the order may be cancelled and refunded.\n\n${contact}`,
     },
     hi: {
       title: 'डिलीवरी नीति',
-      body: `- हम ऐप में दिखाए गए शहरों में डिलीवरी करते हैं (पहले पटना)।\n- डिलीवरी का समय और शुल्क भुगतान से पहले दिखता है।\n- SMS/WhatsApp और ऐप में अपडेट मिलते हैं।\n- कोई न मिले तो डिलीवरी पार्टनर कॉल करेगा; दो बार असफल होने पर ऑर्डर रद्द कर रिफ़ंड किया जा सकता है।\n\n${contactHi}`,
+      body: `- हम ऐप में दिखाए गए शहरों में डिलीवरी करते हैं (पहले बेतिया और मोतिहारी)।\n- डिलीवरी का समय और शुल्क भुगतान से पहले दिखता है।\n- SMS/WhatsApp और ऐप में अपडेट मिलते हैं।\n- कोई न मिले तो डिलीवरी पार्टनर कॉल करेगा; दो बार असफल होने पर ऑर्डर रद्द कर रिफ़ंड किया जा सकता है।\n\n${contactHi}`,
     },
   },
   cancellation: {

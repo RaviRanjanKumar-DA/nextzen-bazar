@@ -19,7 +19,7 @@ const ICONS: Record<ModuleKey, string> = {
 export default function Home() {
   const { t } = useI18n();
   const { c, radius, spacing } = useTheme();
-  const city = t('home.cityPatna');
+  const city = t('home.launchCities');
   return (
     <Screen>
       <Image

@@ -1,0 +1,440 @@
+import { randomBytes } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, type Vendor } from '@prisma/client';
+import {
+  istStartOfDay,
+  slugify,
+  type CategoryInput,
+  type AdminCategory,
+  type Paged,
+  type ProductData,
+  type VendorDecision,
+  type VendorProduct,
+  type VendorProfile,
+  type VendorStats,
+  type VendorStatus,
+  type VendorView,
+} from '@nextzen/shared';
+import { AccessService } from '../access/access.service';
+import { AuditService } from '../audit/audit.service';
+import { PRODUCT_IMAGE } from '../files/files.module';
+import { PrismaService } from '../prisma/prisma.service';
+
+type Tx = Prisma.TransactionClient;
+type VendorRow = Prisma.VendorGetPayload<{ include: { city: true } }>;
+const LOW_STOCK = 5;
+
+const productInclude = {
+  category: { select: { icon: true } },
+  vendor: { select: { shopName: true } },
+  images: { orderBy: { sortOrder: 'asc' } },
+  variants: { where: { isActive: true }, orderBy: { sortOrder: 'asc' } },
+} satisfies Prisma.ProductInclude;
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+const vendorView = (v: VendorRow): VendorView => ({
+  id: v.id,
+  slug: v.slug,
+  shopName: v.shopName,
+  description: v.description,
+  ownerName: v.ownerName,
+  phone: v.phone,
+  city: v.city.slug,
+  cityNameEn: v.city.nameEn,
+  cityNameHi: v.city.nameHi,
+  addressLine: v.addressLine,
+  pincode: v.pincode,
+  gstin: v.gstin,
+  fssai: v.fssai,
+  status: v.status,
+  statusReason: v.statusReason,
+  isOpen: v.isOpen,
+  createdAt: v.createdAt.toISOString(),
+});
+
+const productView = (p: ProductRow): VendorProduct => ({
+  id: p.id,
+  slug: p.slug,
+  name: p.name,
+  nameHi: p.nameHi,
+  brand: p.brand,
+  description: p.description,
+  categoryId: p.categoryId,
+  icon: p.category.icon,
+  status: p.status,
+  imageIds: p.images.map((i) => i.fileId),
+  variants: p.variants.map((v) => ({
+    id: v.id,
+    label: v.label,
+    mrpPaise: v.mrpPaise,
+    pricePaise: v.pricePaise,
+    stock: v.stock,
+  })),
+  soldCount: p.soldCount,
+  shopName: p.vendor.shopName,
+});
+
+/** Shops: applying, approval by staff, and each shop's own products and numbers. */
+@Injectable()
+export class VendorsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
+    private readonly audit: AuditService,
+  ) {}
+
+  // ─── The shop itself ───
+
+  async mine(userId: string): Promise<{ vendor: VendorView | null }> {
+    const v = await this.prisma.vendor.findUnique({ where: { userId }, include: { city: true } });
+    return { vendor: v && vendorView(v) };
+  }
+
+  /** The caller's shop. Changes to products need an approved one; open orders do not. */
+  async require(userId: string, approved = false): Promise<Vendor> {
+    const v = await this.prisma.vendor.findUnique({ where: { userId } });
+    if (!v) throw new NotFoundException('You do not have a shop yet');
+    if (approved && v.status !== 'approved')
+      throw new ForbiddenException('Your shop is not active. Please contact support.');
+    return v;
+  }
+
+  /** First application, a corrected one after rejection, or an edit of a live shop. */
+  async apply(userId: string, b: VendorProfile): Promise<{ vendor: VendorView }> {
+    const city = await this.prisma.city.findFirst({ where: { slug: b.city, isActive: true } });
+    if (!city) throw new BadRequestException('We are not in this city yet');
+    const old = await this.prisma.vendor.findUnique({ where: { userId } });
+    if (old?.status === 'suspended')
+      throw new ForbiddenException('Your shop is suspended. Please contact support.');
+    if (old?.status === 'approved' && old.cityId !== city.id)
+      throw new BadRequestException('Please call support to move your shop to another city');
+    const { city: _c, ...rest } = b;
+    const data = {
+      ...rest,
+      description: b.description ?? null,
+      gstin: b.gstin ?? null,
+      fssai: b.fssai ?? null,
+      cityId: city.id,
+      ...(old?.status === 'rejected' ? { status: 'pending' as const, statusReason: null } : {}),
+    };
+    const v = await this.prisma.$transaction(async (tx) => {
+      const saved = old
+        ? await tx.vendor.update({ where: { id: old.id }, data, include: { city: true } })
+        : await tx.vendor.create({
+            data: { ...data, userId, slug: await this.freeSlug(tx, b.shopName) },
+            include: { city: true },
+          });
+      if (old && old.shopName !== b.shopName) await this.reindex(tx, { vendorId: old.id });
+      await this.audit.record(
+        {
+          action: old ? 'vendor.update' : 'vendor.apply',
+          entityType: 'vendor',
+          entityId: saved.id,
+          before: old ?? undefined,
+          after: data,
+        },
+        tx,
+      );
+      return saved;
+    });
+    return { vendor: vendorView(v) };
+  }
+
+  async setOpen(userId: string, isOpen: boolean): Promise<{ vendor: VendorView }> {
+    const { id } = await this.require(userId, true);
+    const v = await this.prisma.vendor.update({
+      where: { id },
+      data: { isOpen },
+      include: { city: true },
+    });
+    return { vendor: vendorView(v) };
+  }
+
+  private async freeSlug(tx: Tx, name: string): Promise<string> {
+    const base = slugify(name, 70) || 'shop';
+    const taken = await tx.vendor.findUnique({ where: { slug: base } });
+    return taken || base === 'shop' ? `${base}-${randomBytes(3).toString('hex')}` : base;
+  }
+
+  async stats(vendorId: string): Promise<VendorStats> {
+    const today = istStartOfDay();
+    const month = new Date(today.getTime() - 29 * 86_400_000);
+    const delivered = { vendorId, status: 'delivered' as const };
+    const [toAccept, inProgress, day, days30, products, low] = await Promise.all([
+      this.prisma.order.count({ where: { vendorId, status: 'placed' } }),
+      this.prisma.order.count({
+        where: { vendorId, status: { in: ['accepted', 'packed', 'out_for_delivery'] } },
+      }),
+      this.prisma.order.aggregate({
+        where: { ...delivered, deliveredAt: { gte: today } },
+        _count: true,
+        _sum: { totalPaise: true },
+      }),
+      this.prisma.order.aggregate({
+        where: { ...delivered, deliveredAt: { gte: month } },
+        _sum: { totalPaise: true, commissionPaise: true },
+      }),
+      this.prisma.product.count({ where: { vendorId, status: 'active' } }),
+      this.prisma.productVariant.findMany({
+        where: {
+          isActive: true,
+          stock: { lte: LOW_STOCK },
+          product: { vendorId, status: 'active' },
+        },
+        orderBy: { stock: 'asc' },
+        take: 10,
+        include: { product: { select: { id: true, name: true } } },
+      }),
+    ]);
+    return {
+      toAccept,
+      inProgress,
+      deliveredToday: day._count,
+      salesTodayPaise: day._sum.totalPaise ?? 0,
+      sales30dPaise: days30._sum.totalPaise ?? 0,
+      commission30dPaise: days30._sum.commissionPaise ?? 0,
+      products,
+      lowStock: low.map((v) => ({
+        id: v.product.id,
+        name: v.product.name,
+        label: v.label,
+        stock: v.stock,
+      })),
+    };
+  }
+
+  // ─── Products ───
+
+  async products(
+    where: Prisma.ProductWhereInput,
+    q: { q?: string; page: number; pageSize: number },
+  ): Promise<Paged<VendorProduct>> {
+    const full: Prisma.ProductWhereInput = {
+      ...where,
+      ...(q.q ? { searchText: { contains: q.q.toLowerCase() } } : {}),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.product.count({ where: full }),
+      this.prisma.product.findMany({
+        where: full,
+        include: productInclude,
+        orderBy: { createdAt: 'desc' },
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+      }),
+    ]);
+    return { items: rows.map(productView), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  async product(where: Prisma.ProductWhereInput): Promise<VendorProduct> {
+    const p = await this.prisma.product.findFirst({ where, include: productInclude });
+    if (!p) throw new NotFoundException('Product not found');
+    return productView(p);
+  }
+
+  async saveProduct(vendor: Vendor, b: ProductData, id?: string): Promise<VendorProduct> {
+    const [category, files, old] = await Promise.all([
+      this.prisma.category.findFirst({ where: { id: b.categoryId, isActive: true } }),
+      this.prisma.file.count({
+        where: { id: { in: b.imageIds }, ownerId: vendor.userId, purpose: PRODUCT_IMAGE },
+      }),
+      id
+        ? this.prisma.product.findFirst({
+            where: { id, vendorId: vendor.id },
+            include: { variants: { where: { isActive: true } } },
+          })
+        : null,
+    ]);
+    if (id && !old) throw new NotFoundException('Product not found');
+    if (!category) throw new BadRequestException('Choose a category');
+    if (files !== b.imageIds.length)
+      throw new BadRequestException('A photo is missing. Please upload it again.');
+    if (old?.status === 'blocked' && b.status === 'active')
+      throw new ForbiddenException('Our team took this product off sale. Please contact support.');
+    const known = new Set(old?.variants.map((v) => v.id));
+    if (b.variants.some((v) => v.id && !known.has(v.id)))
+      throw new ConflictException('This product has changed. Please reload the page.');
+
+    const data = {
+      name: b.name,
+      nameHi: b.nameHi ?? null,
+      brand: b.brand ?? null,
+      description: b.description ?? null,
+      categoryId: b.categoryId,
+      status: old?.status === 'blocked' ? old.status : b.status,
+      fromPricePaise: Math.min(...b.variants.map((v) => v.pricePaise)),
+    };
+    const images = b.imageIds.map((fileId, sortOrder) => ({ fileId, sortOrder }));
+    const productId = await this.prisma.$transaction(async (tx) => {
+      const p = old
+        ? await tx.product.update({ where: { id: old.id }, data })
+        : await tx.product.create({
+            data: {
+              ...data,
+              vendorId: vendor.id,
+              slug: `${slugify(b.name, 120) || 'item'}-${randomBytes(3).toString('hex')}`,
+            },
+          });
+      await tx.productImage.deleteMany({ where: { productId: p.id } });
+      await tx.productImage.createMany({ data: images.map((i) => ({ ...i, productId: p.id })) });
+      const keep = b.variants.flatMap((v) => (v.id ? [v.id] : []));
+      await tx.productVariant.updateMany({
+        where: { productId: p.id, id: { notIn: keep } },
+        data: { isActive: false },
+      });
+      for (const [sortOrder, { id: variantId, ...v }] of b.variants.entries()) {
+        if (variantId)
+          await tx.productVariant.update({ where: { id: variantId }, data: { ...v, sortOrder } });
+        else await tx.productVariant.create({ data: { ...v, sortOrder, productId: p.id } });
+      }
+      await this.reindex(tx, { productId: p.id });
+      return p.id;
+    });
+    return this.product({ id: productId });
+  }
+
+  /** Rebuilds the text that search looks at, for one product, one shop or one category. */
+  private async reindex(
+    tx: Tx,
+    f: { productId?: string; vendorId?: string; categoryId?: string },
+  ): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE products p SET search_text = lower(concat_ws(' ', p.name, p.name_hi, p.brand, c.name_en, c.name_hi, v.shop_name))
+      FROM categories c, vendors v
+      WHERE c.id = p.category_id AND v.id = p.vendor_id
+        AND (${f.productId ?? null}::uuid IS NULL OR p.id = ${f.productId ?? null}::uuid)
+        AND (${f.vendorId ?? null}::uuid IS NULL OR p.vendor_id = ${f.vendorId ?? null}::uuid)
+        AND (${f.categoryId ?? null}::uuid IS NULL OR p.category_id = ${f.categoryId ?? null}::uuid)`;
+  }
+
+  // ─── Staff ───
+
+  async adminList(q: {
+    status?: VendorStatus;
+    q?: string;
+    page: number;
+    pageSize: number;
+  }): Promise<Paged<VendorView>> {
+    const text = q.q ? { contains: q.q, mode: 'insensitive' as const } : undefined;
+    const where: Prisma.VendorWhereInput = {
+      ...(q.status ? { status: q.status } : {}),
+      ...(text ? { OR: [{ shopName: text }, { ownerName: text }, { phone: text }] } : {}),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.vendor.count({ where }),
+      this.prisma.vendor.findMany({
+        where,
+        include: { city: true },
+        orderBy: { createdAt: 'desc' },
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+      }),
+    ]);
+    return { items: rows.map(vendorView), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  async decide(actorId: string, id: string, d: VendorDecision): Promise<VendorView> {
+    const v = await this.prisma.vendor.findUnique({ where: { id } });
+    if (!v) throw new NotFoundException('Shop not found');
+    if (v.userId === actorId && !(await this.access.get(actorId))?.roles.includes('super_admin'))
+      throw new ForbiddenException('You cannot approve your own shop');
+    if (d.status === 'suspended' && v.status !== 'approved')
+      throw new BadRequestException('Only a live shop can be suspended');
+    if (d.status === 'rejected' && v.status !== 'pending')
+      throw new BadRequestException('Only a new application can be rejected');
+    const saved = await this.prisma.$transaction(async (tx) => {
+      if (d.status === 'approved') {
+        const role = await tx.role.findUniqueOrThrow({ where: { key: 'vendor' } });
+        await tx.userRole.upsert({
+          where: { userId_roleId: { userId: v.userId, roleId: role.id } },
+          update: {},
+          create: { userId: v.userId, roleId: role.id, grantedBy: actorId },
+        });
+      }
+      const row = await tx.vendor.update({
+        where: { id },
+        data: {
+          status: d.status,
+          statusReason: d.status === 'approved' ? null : d.reason,
+          ...(d.status === 'approved' && !v.approvedAt ? { approvedAt: new Date() } : {}),
+        },
+        include: { city: true },
+      });
+      await this.audit.record(
+        {
+          action: `vendor.${d.status}`,
+          entityType: 'vendor',
+          entityId: id,
+          before: { status: v.status },
+          after: d,
+        },
+        tx,
+      );
+      return row;
+    });
+    await this.access.invalidate(v.userId);
+    return vendorView(saved);
+  }
+
+  async setBlocked(id: string, blocked: boolean): Promise<VendorProduct> {
+    const p = await this.product({ id });
+    if ((p.status === 'blocked') === blocked) return p;
+    await this.prisma.$transaction(async (tx) => {
+      // Unblocked products come back as "hidden": the shop checks and puts them on sale.
+      await tx.product.update({
+        where: { id },
+        data: { status: blocked ? 'blocked' : 'hidden' },
+      });
+      await this.audit.record(
+        {
+          action: blocked ? 'product.block' : 'product.unblock',
+          entityType: 'product',
+          entityId: id,
+          before: { status: p.status },
+        },
+        tx,
+      );
+    });
+    return this.product({ id });
+  }
+
+  async categories(): Promise<AdminCategory[]> {
+    const rows = await this.prisma.category.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { nameEn: 'asc' }],
+      include: { _count: { select: { products: true } } },
+    });
+    return rows.map(({ _count, ...c }) => ({ ...c, productCount: _count.products }));
+  }
+
+  async saveCategory(b: Required<CategoryInput>, id?: string): Promise<AdminCategory[]> {
+    const old = id ? await this.prisma.category.findUnique({ where: { id } }) : null;
+    if (id && !old) throw new NotFoundException('Category not found');
+    await this.prisma.$transaction(async (tx) => {
+      const base = slugify(b.nameEn, 50) || 'category';
+      const taken = !old && (await tx.category.findUnique({ where: { slug: base } }));
+      const slug = taken ? `${base}-${randomBytes(2).toString('hex')}` : base;
+      // The slug is part of public links, so renaming never changes it.
+      const c = old
+        ? await tx.category.update({ where: { id: old.id }, data: b })
+        : await tx.category.create({ data: { ...b, slug } });
+      if (old) await this.reindex(tx, { categoryId: c.id });
+      await this.audit.record(
+        {
+          action: old ? 'category.update' : 'category.create',
+          entityType: 'category',
+          entityId: c.id,
+          before: old ?? undefined,
+          after: b,
+        },
+        tx,
+      );
+    });
+    return this.categories();
+  }
+}

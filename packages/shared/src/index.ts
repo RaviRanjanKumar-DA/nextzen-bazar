@@ -6,4 +6,5 @@ export * from './api-client.js';
 export * from './admin.js';
 export * from './site.js';
 export * from './business.js';
+export * from './shop.js';
 export * from './directory.js';

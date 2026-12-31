@@ -2,7 +2,7 @@ import { INestApplication, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { APP_NAME } from '@nextzen/shared';
+import { APP_NAME, IMAGE_TYPES, MAX_IMAGE_BYTES } from '@nextzen/shared';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { requestContextMiddleware } from './access/request-context';
@@ -19,6 +19,7 @@ export async function createApp(): Promise<INestApplication> {
   app.useLogger(app.get(Logger));
   app.use(requestContextMiddleware); // first: request id + context for audit logs
   app.use(helmet());
+  app.useBodyParser('raw', { type: [...IMAGE_TYPES], limit: MAX_IMAGE_BYTES }); // photo uploads
   const extra = env.CORS_EXTRA_ORIGINS.split(',')
     .map((o) => o.trim())
     .filter(Boolean);

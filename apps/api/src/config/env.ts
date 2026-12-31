@@ -58,8 +58,30 @@ const EnvSchema = z
     ENCRYPTION_KEY: z
       .string()
       .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
+
+    /** Uploaded photos: this machine's disk, or any S3-compatible storage. */
+    STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
+    UPLOAD_DIR: z.string().default(''), // local only; empty = <repo>/uploads
+    S3_ENDPOINT: z.string().default(''),
+    S3_REGION: z.string().default('auto'),
+    S3_ACCESS_KEY: z.string().default(''),
+    S3_SECRET_KEY: z.string().default(''),
+    S3_BUCKET_PUBLIC: z.string().default(''),
   })
   .superRefine((e, ctx) => {
+    if (e.STORAGE_PROVIDER === 's3')
+      for (const k of [
+        'S3_ENDPOINT',
+        'S3_ACCESS_KEY',
+        'S3_SECRET_KEY',
+        'S3_BUCKET_PUBLIC',
+      ] as const)
+        if (!e[k])
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [k],
+            message: 'needed for S3 storage',
+          });
     if (e.NODE_ENV !== 'production') return;
     for (const k of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
       if (e[k].startsWith('change_me')) {

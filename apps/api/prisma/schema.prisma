@@ -1,6 +1,6 @@
 // NextZen Bazar — database schema (Step 3: identity, RBAC, core).
 // Conventions: UUID ids · snake_case tables/columns · money in paise (Int) · timestamps in UTC.
-// Module tables (catalogue, orders, bookings, health, property…) are added in later steps.
+// Shop tables (vendors, catalogue, orders) are here too; other modules are added in later steps.
 
 generator client {
   provider        = "prisma-client-js"
@@ -155,6 +155,10 @@ model User {
   ticketsAssigned SupportTicket[] @relation("TicketAgent")
   ticketMessages  TicketMessage[]
   auditLogs       AuditLog[]
+  vendor          Vendor?
+  cartItems       CartItem[]
+  orders          Order[]
+  productReviews  ProductReview[]
 
   @@index([status])
   @@map("users")
@@ -336,6 +340,8 @@ model City {
 
   addresses    Address[]
   featureFlags FeatureFlag[]
+  vendors      Vendor[]
+  orders       Order[]
   listings     DirectoryListing[]
 
   @@index([state])
@@ -386,8 +392,9 @@ model File {
   createdAt  DateTime       @default(now()) @map("created_at")
   deletedAt  DateTime?      @map("deleted_at")
 
-  owner        User?         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  kycDocuments KycDocument[]
+  owner         User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  kycDocuments  KycDocument[]
+  productImages ProductImage[]
 
   @@unique([bucket, key])
   @@index([ownerId])
@@ -511,6 +518,266 @@ model TicketMessage {
 
   @@index([ticketId, createdAt])
   @@map("ticket_messages")
+}
+
+// ───────────────────────── Shop: vendors & catalogue ─────────────────────────
+
+enum VendorStatus {
+  pending
+  approved
+  rejected
+  suspended
+}
+
+enum ProductStatus {
+  draft // vendor is still preparing it
+  active // on sale
+  hidden // vendor took it off sale
+  blocked // staff took it off sale
+}
+
+enum OrderStatus {
+  placed
+  accepted
+  packed
+  out_for_delivery
+  delivered
+  rejected // by the shop
+  cancelled // by the customer or staff
+}
+
+enum PaymentMethod {
+  cod
+  online
+  wallet
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refunded
+  void // order ended before any money was taken
+}
+
+/// A shop that sells on the marketplace. One per user; the "vendor" role is given on approval.
+model Vendor {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String       @unique @map("user_id") @db.Uuid
+  slug         String       @unique @db.VarChar(80)
+  shopName     String       @map("shop_name") @db.VarChar(100)
+  description  String?      @db.VarChar(500)
+  ownerName    String       @map("owner_name") @db.VarChar(120)
+  phone        String       @db.VarChar(15)
+  cityId       String       @map("city_id") @db.Uuid
+  addressLine  String       @map("address_line") @db.VarChar(250)
+  pincode      String       @db.Char(6)
+  gstin        String?      @db.VarChar(15)
+  fssai        String?      @db.VarChar(14)
+  status       VendorStatus @default(pending)
+  statusReason String?      @map("status_reason") @db.VarChar(255)
+  isOpen       Boolean      @default(true) @map("is_open") // vendor's own "taking orders" switch
+  approvedAt   DateTime?    @map("approved_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  city     City      @relation(fields: [cityId], references: [id])
+  products Product[]
+  orders   Order[]
+
+  @@index([cityId, status])
+  @@index([status, createdAt])
+  @@map("vendors")
+}
+
+model Category {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug      String  @unique @db.VarChar(60)
+  nameEn    String  @map("name_en") @db.VarChar(80)
+  nameHi    String  @map("name_hi") @db.VarChar(80)
+  icon      String  @default("🛍️") @db.VarChar(16)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+/// Price and stock live on variants (size, colour, weight…); every product has at least one.
+model Product {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vendorId       String        @map("vendor_id") @db.Uuid
+  categoryId     String        @map("category_id") @db.Uuid
+  slug           String        @unique @db.VarChar(140)
+  name           String        @db.VarChar(140)
+  nameHi         String?       @map("name_hi") @db.VarChar(140)
+  brand          String?       @db.VarChar(80)
+  description    String?       @db.VarChar(4000)
+  status         ProductStatus @default(draft)
+  /// Lowercase names, brand, category and shop: what search looks at (trigram index).
+  searchText     String        @default("") @map("search_text")
+  /// Cheapest variant on sale, kept in step whenever variants are saved (sorting, filters).
+  fromPricePaise Int           @default(0) @map("from_price_paise")
+  ratingSum      Int           @default(0) @map("rating_sum")
+  ratingCount    Int           @default(0) @map("rating_count")
+  /// Average × 100, so products can be sorted by rating.
+  ratingAvg100   Int           @default(0) @map("rating_avg_100")
+  soldCount      Int           @default(0) @map("sold_count")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  vendor   Vendor           @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants ProductVariant[]
+  images   ProductImage[]
+  reviews  ProductReview[]
+
+  @@index([vendorId, status])
+  @@index([categoryId, status])
+  @@index([status, soldCount])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId  String  @map("product_id") @db.Uuid
+  label      String  @db.VarChar(60) // "1 kg", "Red / L"
+  mrpPaise   Int     @map("mrp_paise")
+  pricePaise Int     @map("price_paise")
+  stock      Int     @default(0)
+  sortOrder  Int     @default(0) @map("sort_order")
+  isActive   Boolean @default(true) @map("is_active") // removed variants stay for old orders
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  fileId    String @map("file_id") @db.Uuid
+  sortOrder Int    @default(0) @map("sort_order")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+/// A logged-in customer's cart (guests keep theirs in the browser; merged on login).
+model CartItem {
+  userId    String   @map("user_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  qty       Int
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, variantId])
+  @@map("cart_items")
+}
+
+// ───────────────────────── Orders ─────────────────────────
+
+/// One row per shop per checkout. `module` lets services, rides etc. share this table later.
+/// Prices, names and the address are copied in, so later edits never change an old order.
+model Order {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number             Int           @unique @default(autoincrement()) // shown as NZ100001
+  module             String        @default("shop") @db.VarChar(30)
+  checkoutId         String        @map("checkout_id") @db.Uuid // made by the client; stops double orders
+  customerId         String        @map("customer_id") @db.Uuid
+  vendorId           String        @map("vendor_id") @db.Uuid
+  cityId             String        @map("city_id") @db.Uuid
+  status             OrderStatus   @default(placed)
+  statusReason       String?       @map("status_reason") @db.VarChar(255)
+  paymentMethod      PaymentMethod @map("payment_method")
+  paymentStatus      PaymentStatus @default(pending) @map("payment_status")
+  subtotalPaise      Int           @map("subtotal_paise")
+  deliveryPaise      Int           @map("delivery_paise")
+  totalPaise         Int           @map("total_paise")
+  commissionPaise    Int           @map("commission_paise")
+  shipName           String        @map("ship_name") @db.VarChar(120)
+  shipPhone          String        @map("ship_phone") @db.VarChar(15)
+  shipAddress        String        @map("ship_address") @db.VarChar(600)
+  shipPincode        String        @map("ship_pincode") @db.Char(6)
+  note               String?       @db.VarChar(300)
+  /// The customer reads this out at the door; the shop needs it to mark the order delivered.
+  deliveryCode       String        @map("delivery_code") @db.Char(4)
+  deliveryCodeMisses Int           @default(0) @map("delivery_code_misses")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  deliveredAt        DateTime?     @map("delivered_at")
+
+  customer User         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vendor   Vendor       @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  city     City         @relation(fields: [cityId], references: [id])
+  items    OrderItem[]
+  events   OrderEvent[]
+
+  @@unique([checkoutId, vendorId])
+  @@index([customerId, createdAt])
+  @@index([vendorId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  variantId    String? @map("variant_id") @db.Uuid
+  name         String  @db.VarChar(140)
+  variantLabel String  @map("variant_label") @db.VarChar(60)
+  imageFileId  String? @map("image_file_id") @db.Uuid
+  pricePaise   Int     @map("price_paise")
+  mrpPaise     Int     @map("mrp_paise")
+  qty          Int
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  review  ProductReview?
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderEvent {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId   String      @map("order_id") @db.Uuid
+  status    OrderStatus
+  note      String?     @db.VarChar(255)
+  actorId   String?     @map("actor_id") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+/// Only for delivered items, one review per item bought.
+model ProductReview {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  orderItemId String   @unique @map("order_item_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  rating      Int
+  comment     String?  @db.VarChar(1000)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@map("product_reviews")
 }
 
 // ───────────────────────── Platform settings ─────────────────────────

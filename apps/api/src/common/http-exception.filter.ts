@@ -5,8 +5,13 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+
+/** The body parser's own error, thrown before any route runs. */
+const isTooLarge = (e: unknown) =>
+  e instanceof Error && (e as Error & { type?: string }).type === 'entity.too.large';
 
 /**
  * Every error leaves the API in one shape:
@@ -22,6 +27,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     const req = ctx.getRequest<Request & { id?: string }>();
 
+    if (isTooLarge(exception)) exception = new PayloadTooLargeException('This file is too large');
     const status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
 

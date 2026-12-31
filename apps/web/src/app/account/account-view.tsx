@@ -1,11 +1,12 @@
 'use client';
 
 import { isStaff, type Me } from '@nextzen/shared';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/i18n-provider';
 import { useSession } from '@/components/session-provider';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { formatPhone } from '@/lib/auth-utils';
 import { DevicesCard } from './devices-card';
@@ -79,6 +80,23 @@ export function AccountView() {
           </dl>
         )}
       </Card>
+
+      {me && (
+        <nav className="grid grid-cols-2 gap-2" aria-label={t('account.title')}>
+          {[
+            { href: '/orders', label: t('nav.orders') },
+            { href: '/account/addresses', label: t('address.title') },
+            me.roles.includes('vendor')
+              ? { href: '/vendor', label: t('vendor.myShop') }
+              : { href: '/sell', label: t('sell.cta') },
+            ...(isStaff(me.roles) ? [{ href: '/admin', label: t('admin.admin') }] : []),
+          ].map((l) => (
+            <Link key={l.href} href={l.href} className={buttonVariants({ variant: 'outline' })}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {me && (
         <>

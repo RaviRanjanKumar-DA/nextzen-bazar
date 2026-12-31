@@ -1,5 +1,8 @@
+import { shopEn } from './shop.en.js';
+
 /** English strings. This file defines the key set; hi.ts must match it exactly (checked by TypeScript). */
 export const en = {
+  ...shopEn,
   app: {
     name: 'NextZen Bazar',
     tagline: 'Shop and book services — all in one place',
@@ -43,7 +46,21 @@ export const en = {
     servicesSection: 'Services',
     comingSoon: 'Coming soon to {{city}}',
     liveIn: 'Now live in {{city}}',
-    cityPatna: 'Patna',
+    launchCities: 'Bettiah & Motihari',
+    heroCity: 'Now in {{city}}, Champaran',
+    heroTitle: 'Your local market, now online',
+    heroText: 'Order from shops in your own city. Pay cash when it reaches your door.',
+    startShopping: 'Start shopping',
+    popularIn: 'Popular in {{city}}',
+    newIn: 'New in {{city}}',
+    servicesTitle: 'Services',
+    servicesSoon: 'We are building these next.',
+    trustCod: 'Pay on delivery',
+    trustCodText: 'See your items first, then pay in cash or by UPI.',
+    trustLocal: 'Shops you know',
+    trustLocalText: 'Every shop is from your city and is checked before it can sell.',
+    trustCode: 'Safe delivery code',
+    trustCodeText: 'An order is complete only after you share your 4-digit code.',
     whatDoYouNeed: 'What do you need today?',
     soon: 'Soon',
     assistantTitle: 'NextZen Assistant',
@@ -374,16 +391,17 @@ export const en = {
   },
   seo: {
     description:
-      'NextZen Bazar is a Bihar-first super-app: shop online and book home services, healthcare, vehicle rental, travel, govt document help and more, in Hindi or English. Starting in Patna.',
+      'NextZen Bazar is a Bihar-first super-app: shop online and book home services, healthcare, vehicle rental, travel, govt document help and more, in Hindi or English. Starting in Bettiah and Motihari.',
     keywords:
-      'NextZen Bazar, online shopping Bihar, online shopping Patna, home services Patna, book services online, local marketplace India, Hindi shopping app, healthcare booking, vehicle rental Patna, govt document help',
+      'NextZen Bazar, online shopping Bihar, online shopping Bettiah, online shopping Motihari, home delivery Champaran, book services online, local marketplace India, Hindi shopping app, healthcare booking, vehicle rental Bihar, govt document help',
     homeDescription:
-      'Shop from local sellers and book trusted home services, healthcare, vehicle rental, travel and govt document help with one account and one wallet. Coming soon to Patna, Bihar.',
+      'Order groceries, fashion, mobiles and more from local shops in Bettiah and Motihari, Bihar, with cash on delivery.',
     loginDescription:
       'Log in or sign up to NextZen Bazar with your mobile number. One account for shopping and services.',
     accountDescription:
       'Manage your NextZen Bazar profile, password, 2-step verification and devices.',
     adminDescription: 'NextZen Bazar admin console.',
-    pageKeywords: 'NextZen Bazar {{title}}, {{title}}, NextZen Bazar policy, NextZen Bazar Patna',
+    pageKeywords:
+      'NextZen Bazar {{title}}, {{title}}, NextZen Bazar policy, NextZen Bazar Bettiah, NextZen Bazar Motihari',
   },
 };

@@ -3,6 +3,7 @@ import { PAGE_SLUGS } from '@nextzen/shared';
 import { getDirectoryCities, getDirectorySummary } from '@/lib/directory';
 import { pageHref } from '@/lib/pages';
 import { absoluteUrl } from '@/lib/seo';
+import { getShopSitemap } from '@/lib/shop-api';
 import { getPage } from '@/lib/site';
 
 /** City directory pages: each city and each of its categories. Empty if the API is down. */
@@ -18,13 +19,25 @@ async function directoryUrls(): Promise<string[]> {
   }
 }
 
-/** /sitemap.xml — home, the city directory, and every About/policy page with its last edit date. */
+/** /sitemap.xml — home, shop, products, stores, the city directory and every About/policy page. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
     PAGE_SLUGS.map(async (slug) => ({ slug, page: await getPage(slug) })),
   );
+  const shop = await getShopSitemap();
+  const links = (path: string, rows: { slug: string; updatedAt: string }[] = []) =>
+    rows.map((r) => ({
+      url: absoluteUrl(`${path}/${r.slug}`),
+      lastModified: new Date(r.updatedAt),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    }));
   return [
     { url: absoluteUrl('/'), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: absoluteUrl('/shop'), changeFrequency: 'daily', priority: 0.9 },
+    { url: absoluteUrl('/sell'), changeFrequency: 'monthly', priority: 0.6 },
+    ...links('/shop/p', shop?.products),
+    ...links('/shop/store', shop?.shops),
     ...(await directoryUrls()).map((path) => ({
       url: absoluteUrl(path),
       changeFrequency: 'weekly' as const,

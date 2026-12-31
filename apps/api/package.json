@@ -13,6 +13,7 @@
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "db:seed": "node dist/db/seed.js",
+    "db:demo": "node dist/db/demo.js",
     "db:directory": "node dist/directory/import.js",
     "db:studio": "dotenv -e ../../.env -- prisma studio --port 5555",
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset --force --skip-seed"
@@ -24,6 +25,7 @@
     "@nestjs/swagger": "^11.4.8",
     "@nextzen/shared": "workspace:*",
     "@prisma/client": "^6.19.3",
+    "aws4fetch": "^1.0.20",
     "google-auth-library": "^11.3.4",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.1",

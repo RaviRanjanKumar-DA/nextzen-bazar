@@ -99,7 +99,8 @@ export function createApiClient(opts: ApiClientOptions) {
 
     const headers: Record<string, string> = { accept: 'application/json' };
     if (opts.locale) headers['accept-language'] = opts.locale();
-    if (o.body !== undefined) headers['content-type'] = 'application/json';
+    const binary = o.body instanceof Blob ? o.body : null; // photo uploads are sent as they are
+    if (o.body !== undefined) headers['content-type'] = binary?.type || 'application/json';
     const useAuth = o.auth !== false;
     if (useAuth) {
       const at = await tokens.getAccessToken();
@@ -111,7 +112,7 @@ export function createApiClient(opts: ApiClientOptions) {
       res = await doFetch(url, {
         method,
         headers,
-        body: o.body !== undefined ? JSON.stringify(o.body) : undefined,
+        body: binary ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined),
         signal: o.signal ?? AbortSignal.timeout(opts.timeoutMs ?? 20000),
       });
     } catch (e) {

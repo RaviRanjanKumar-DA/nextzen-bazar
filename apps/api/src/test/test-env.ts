@@ -3,6 +3,7 @@
  * so tests never touch development data. Import this FIRST in every test file.
  */
 import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
@@ -19,6 +20,8 @@ process.env.DATABASE_URL = testDb;
 process.env.REDIS_URL = (process.env.REDIS_URL ?? '').replace(/\/\d+$/, '') + '/15';
 process.env.SMS_PROVIDER = 'mock';
 process.env.GOOGLE_CLIENT_ID = '';
+process.env.STORAGE_PROVIDER = 'local';
+process.env.UPLOAD_DIR = resolve(tmpdir(), 'nextzen-test-uploads');
 
 export const TEST_ADMIN_PHONE = '+919999900001';
 export const TEST_ADMIN_PASSWORD = 'Test-Owner-Pass-1';

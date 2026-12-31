@@ -156,12 +156,28 @@ export const ROLES: { key: string; name: string; description: string; permission
 
 export const BIHAR_CITIES = [
   {
+    slug: 'bettiah', // West Champaran
+    nameEn: 'Bettiah',
+    nameHi: 'बेतिया',
+    lat: 26.8028,
+    lng: 84.517,
+    isActive: true,
+  },
+  {
+    slug: 'motihari', // East Champaran
+    nameEn: 'Motihari',
+    nameHi: 'मोतिहारी',
+    lat: 26.647,
+    lng: 84.9089,
+    isActive: true,
+  },
+  {
     slug: 'patna',
     nameEn: 'Patna',
     nameHi: 'पटना',
     lat: 25.594095,
     lng: 85.137566,
-    isActive: true,
+    isActive: false,
   },
   { slug: 'gaya', nameEn: 'Gaya', nameHi: 'गया', lat: 24.791355, lng: 85.000237, isActive: false },
   {
@@ -200,7 +216,7 @@ export const MODULE_KEYS = [
   'govt',
   'garden',
 ];
-export const PILOT = { city: 'patna', modules: ['shop', 'home_services'] };
+export const PILOT = { cities: ['bettiah', 'motihari'], modules: ['shop', 'home_services'] };
 
 export const TEMPLATES: {
   event: string;
@@ -267,6 +283,8 @@ export const SETTINGS: Record<string, unknown> = {
   'support.phone': '8851015209',
   'support.hours': '09:00-21:00 IST',
   'commission.default_percent': 10,
+  'delivery.fee_paise': 3000, // ₹30 per shop
+  'delivery.free_above_paise': 49900, // free from ₹499
   'cod.max_order_paise': 500000, // ₹5,000
   'cod.enabled': true,
   'wallet.max_balance_paise': 10000000, // ₹1,00,000
