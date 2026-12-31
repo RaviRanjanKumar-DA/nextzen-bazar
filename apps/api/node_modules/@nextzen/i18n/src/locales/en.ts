@@ -369,6 +369,11 @@ export const en = {
     reportText: 'Directory listing: {{name}}. {{url}}. Please correct or remove: ',
     attribution:
       'Place data: Overture Maps Foundation and its sources (Meta, Microsoft, Foursquare, AllThePlaces and others), changed and sorted by us.',
+    siteLinks: 'Buy or book on NextZen Bazar',
+    usuallyHere: 'Usually available here:',
+    buyOnline: 'Buy online:',
+    bookHome: 'Book a worker at home:',
+    trainTimes: 'Live train times (Indian Railways)',
     unavailable: 'The directory is not available right now. Please try again in a few minutes.',
     seoCity:
       'Shops, doctors, medical shops, hotels, schools, banks and services in {{city}}, Bihar, with address and phone number.',

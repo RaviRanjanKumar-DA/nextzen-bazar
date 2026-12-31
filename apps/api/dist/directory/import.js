@@ -4,6 +4,7 @@ exports.importDirectory = importDirectory;
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const client_1 = require("@prisma/client");
+const shared_1 = require("@nextzen/shared");
 const env_1 = require("../config/env");
 const search_text_1 = require("./search-text");
 const DATA = (0, node_path_1.resolve)(__dirname, '../../data/directory');
@@ -18,7 +19,11 @@ const CITIES = [
  * the source are deleted, and anything staff decided (hidden, or approved from review) stays.
  */
 async function importDirectory(prisma) {
-    const categories = read('categories.json');
+    // What a kind of place sells or does is searchable too: "atta" finds grocery shops.
+    const categories = read('categories.json').map((c) => {
+        const l = shared_1.DIRECTORY_LINKS[c.slug];
+        return l ? { ...c, keywords: `${c.keywords} ${l.offersEn} ${l.offersHi}` } : c;
+    });
     const ids = new Map();
     for (const [sortOrder, c] of categories.entries()) {
         const data = { ...c, sortOrder };

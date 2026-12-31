@@ -234,6 +234,15 @@
     "keywords": "contractor dry cleaning laundry interior architect civil engineer naksha लॉन्ड्री ड्राई क्लीन इंटीरियर नक्शा"
   },
   {
+    "slug": "repair-workers",
+    "group": "services",
+    "module": "home_services",
+    "icon": "🔧",
+    "nameEn": "Electricians, plumbers & repair",
+    "nameHi": "बिजली मिस्त्री, प्लंबर और रिपेयर",
+    "keywords": "electrician plumber carpenter painter mistri mistry bijli nal badhai barhai ro geyser cooler repair welder मिस्त्री नल बढ़ई वेल्डर"
+  },
+  {
     "slug": "gas-agencies",
     "group": "services",
     "module": null,

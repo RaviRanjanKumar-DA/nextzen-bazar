@@ -362,6 +362,11 @@ export const hi: Messages = {
     reportText: 'डायरेक्टरी: {{name}}. {{url}}. कृपया सुधारें या हटाएँ: ',
     attribution:
       'जगहों का डेटा: Overture Maps Foundation और उसके स्रोत (Meta, Microsoft, Foursquare, AllThePlaces और अन्य), हमने इसे बदला और छाँटा है।',
+    siteLinks: 'NextZen Bazar पर ख़रीदें या बुक करें',
+    usuallyHere: 'यहाँ आमतौर पर मिलता है:',
+    buyOnline: 'ऑनलाइन ख़रीदें:',
+    bookHome: 'घर पर मिस्त्री बुलाएँ:',
+    trainTimes: 'ट्रेन का ताज़ा समय (भारतीय रेल)',
     unavailable: 'डायरेक्टरी अभी उपलब्ध नहीं है। कुछ मिनट बाद फिर कोशिश करें।',
     seoCity:
       '{{city}}, बिहार की दुकानें, डॉक्टर, दवा की दुकानें, होटल, स्कूल, बैंक और सेवाएँ, पते और फ़ोन नंबर के साथ।',
