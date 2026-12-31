@@ -13,7 +13,10 @@ import { loadEnv } from './config/env';
 /** Builds the configured app (used by main.ts and by tests). */
 export async function createApp(): Promise<INestApplication> {
   const env = loadEnv();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    rawBody: true, // payment webhooks are signed over the exact bytes
+  });
   app.set('trust proxy', env.TRUST_PROXY);
 
   app.useLogger(app.get(Logger));

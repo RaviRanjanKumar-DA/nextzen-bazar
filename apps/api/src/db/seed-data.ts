@@ -288,6 +288,7 @@ export const SETTINGS: Record<string, unknown> = {
   'cod.max_order_paise': 500000, // ₹5,000
   'cod.enabled': true,
   'returns.days': 7,
+  'online.enabled': true, // shown only once a payment company is set up
   'services.commission_percent': 10,
   'services.open_hour': 8, // IST
   'services.close_hour': 20,

@@ -53,7 +53,9 @@ function Job({ r, onChange }: { r: ReturnJob; onChange: () => void }) {
             move({ status: 'completed', code, restock });
           }}
         >
-          <p className="text-sm text-text-muted">{t('returns.how')}</p>
+          <p className="text-sm text-text-muted">
+            {t(r.paidOnline ? 'pay.returnHow' : 'returns.how')}
+          </p>
           <label className="flex items-center gap-2">
             <input
               type="checkbox"

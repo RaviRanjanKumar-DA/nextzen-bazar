@@ -24,6 +24,7 @@ import {
 import { LedgerService } from '../accounts/ledger.service';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RefundsService } from '../payments/refunds.service';
 import { OrdersService } from './orders.service';
 import { returnInclude, returnView, type ReturnRow } from './return-view';
 import { ShopSettingsService } from './shop-settings.service';
@@ -38,8 +39,8 @@ type JobRow = Prisma.ReturnRequestGetPayload<{ include: typeof jobInclude }>;
 const changed = () => new ConflictException('This return has changed. Please refresh.');
 
 /**
- * Returns. The shop delivered and took the cash, so the shop also collects the items and gives
- * the money back; the customer then tells a 4-digit code. The shop's account is set right with it.
+ * Returns. The shop collects the items, and the customer then tells a 4-digit code. Cash orders:
+ * the shop gives the money back first. Paid online: we send it back and take it from the shop.
  */
 @Injectable()
 export class ReturnsService {
@@ -49,6 +50,7 @@ export class ReturnsService {
     private readonly ledger: LedgerService,
     private readonly settings: ShopSettingsService,
     private readonly audit: AuditService,
+    private readonly refunds: RefundsService,
   ) {}
 
   // ─── Customer ───
@@ -151,6 +153,7 @@ export class ReturnsService {
       const why = u.status === 'rejected' ? u.reason : null;
       await this.prisma.$transaction((tx) => this.move(tx, r, ['requested'], u.status, why));
     }
+    this.refunds.kick();
     return this.job(await this.find({ id }), 'vendor');
   }
 
@@ -182,6 +185,7 @@ export class ReturnsService {
         throw new ConflictException('There is already another return going on for this order');
       throw e;
     }
+    this.refunds.kick();
     return this.job(await this.find({ id }), 'staff');
   }
 
@@ -238,6 +242,7 @@ export class ReturnsService {
     await this.move(tx, r, OPEN_RETURN, 'completed', reason);
     // No other return can finish on this order meanwhile: only one is ever open.
     const o = await tx.order.findUniqueOrThrow({ where: { id: r.orderId } });
+    const online = o.paymentMethod === 'online';
     const left = o.subtotalPaise - o.returnedPaise;
     const commission = Math.round((o.commissionPaise * r.goodsPaise) / left);
     await tx.order.update({
@@ -262,10 +267,17 @@ export class ReturnsService {
     }
     await this.ledger.post(tx, 'vendor', r.vendorId, {
       kind: 'refund',
-      amountPaise: commission - r.discountPaise,
+      amountPaise: commission - r.discountPaise - (online ? r.refundPaise : 0),
       orderId: o.id,
       key: `return:${r.id}`,
     });
+    if (online)
+      await this.refunds.queue(tx, {
+        checkoutId: o.checkoutId,
+        orderId: o.id,
+        returnId: r.id,
+        amountPaise: r.refundPaise,
+      });
   }
 
   private job(r: JobRow, as: 'vendor' | 'staff'): ReturnJob {
@@ -279,6 +291,7 @@ export class ReturnsService {
       orderNumber: orderNumber(o.number),
       shopName: o.vendor.shopName,
       shopPhone: as === 'staff' ? o.vendor.phone : null,
+      paidOnline: o.paymentMethod === 'online',
       customer: {
         name: o.shipName,
         phone: show ? o.shipPhone : `••••••${o.shipPhone.slice(-4)}`,

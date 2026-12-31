@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   MAX_CART_LINES,
+  MAX_ONLINE_PAISE,
   MAX_QTY,
   splitAmount,
   type CartLine,
@@ -11,6 +12,7 @@ import {
 } from '@nextzen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CatalogService } from './catalog.service';
+import { RefundsService } from '../payments/refunds.service';
 import { CouponsService, type CouponAsk } from './coupons.service';
 import { ShopSettingsService } from './shop-settings.service';
 
@@ -29,6 +31,7 @@ export class CartService {
     private readonly catalog: CatalogService,
     private readonly settings: ShopSettingsService,
     private readonly coupons: CouponsService,
+    private readonly refunds: RefundsService,
   ) {}
 
   async get(userId: string): Promise<{ items: CartLine[] }> {
@@ -187,6 +190,12 @@ export class CartService {
         cod: {
           allowed: settings.codEnabled && totalPaise <= settings.codMaxPaise,
           maxPaise: settings.codMaxPaise,
+        },
+        online: {
+          allowed:
+            settings.onlineEnabled &&
+            this.refunds.setup().mode !== 'off' &&
+            totalPaise <= MAX_ONLINE_PAISE,
         },
       },
     };

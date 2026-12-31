@@ -103,7 +103,6 @@ export const shopEn = {
     pay: 'Payment',
     cod: 'Cash on delivery',
     codText: 'Pay in cash or by UPI to the delivery person.',
-    onlineSoon: 'Online payment is coming soon.',
     note: 'Note for the shop (optional)',
     summary: 'Order summary',
     addAddress: 'Add an address to see the delivery charge.',
@@ -116,6 +115,7 @@ export const shopEn = {
   },
   orders: {
     none: 'No orders yet',
+    payment_pending: 'Waiting for payment',
     thanks: 'Thank you! Your order has been placed.',
     placed: 'Placed',
     accepted: 'Accepted',

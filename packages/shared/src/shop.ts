@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { couponCodeSchema, type AppliedCoupon, type ReturnView } from './offers.js';
+import type { RefundView } from './payments.js';
 import { phoneSchema } from './auth.js';
 
 // Shop module: shared by API, web and mobile. Money is integer paise everywhere.
@@ -361,6 +362,7 @@ export interface CartQuote {
   totalPaise: number;
   canOrder: boolean;
   cod: { allowed: boolean; maxPaise: number };
+  online: { allowed: boolean };
 }
 
 export const checkoutSchema = z
@@ -368,7 +370,7 @@ export const checkoutSchema = z
     checkoutId: uuid, // made once per checkout screen; sending it twice never orders twice
     addressId: uuid,
     items: z.array(cartLineSchema).min(1, 'Your cart is empty').max(MAX_CART_LINES),
-    paymentMethod: z.enum(['cod']),
+    paymentMethod: z.enum(['cod', 'online']),
     coupon: couponCodeSchema.optional(),
     /** What the customer saw. If prices changed meanwhile the order is refused, not silently changed. */
     expectedTotalPaise: z.number().int().positive(),
@@ -381,7 +383,14 @@ export type CheckoutData = z.output<typeof checkoutSchema>;
 // ───────────── Orders ─────────────
 
 export type OrderStatus =
-  'placed' | 'accepted' | 'packed' | 'out_for_delivery' | 'delivered' | 'rejected' | 'cancelled';
+  | 'payment_pending'
+  | 'placed'
+  | 'accepted'
+  | 'packed'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'rejected'
+  | 'cancelled';
 /** The normal path, in order. */
 export const ORDER_FLOW = [
   'placed',
@@ -399,6 +408,7 @@ export const OPEN_ORDER: readonly OrderStatus[] = [
 
 /** What a shop may do next from each status. */
 export const VENDOR_NEXT: Record<OrderStatus, readonly OrderStatus[]> = {
+  payment_pending: [], // shops do not see it before it is paid
   placed: ['accepted', 'rejected'],
   accepted: ['packed', 'rejected'],
   packed: ['out_for_delivery'],
@@ -407,7 +417,8 @@ export const VENDOR_NEXT: Record<OrderStatus, readonly OrderStatus[]> = {
   rejected: [],
   cancelled: [],
 };
-export const canCustomerCancel = (s: OrderStatus) => s === 'placed' || s === 'accepted';
+export const canCustomerCancel = (s: OrderStatus) =>
+  s === 'payment_pending' || s === 'placed' || s === 'accepted';
 export const orderNumber = (n: number) => `NZ${n}`;
 
 const reason = z.string().trim().min(3, 'Please give a reason').max(255);
@@ -491,6 +502,8 @@ export interface OrderView {
   commissionPaise: number | null; // vendor and staff views only
   returnUntil: string | null; // delivered orders
   returns: ReturnView[]; // newest first
+  payBy: string | null; // customer view: an online order not paid by then is cancelled
+  refunds: RefundView[]; // money going back through the payment company
 }
 
 export const reviewSchema = z
@@ -536,6 +549,7 @@ export const shopSettingsSchema = z
     freeDeliveryAbovePaise: z.number().int().min(0).max(100_000_000), // 0 = never free
     codEnabled: z.boolean(),
     codMaxPaise: z.number().int().min(0).max(100_000_000),
+    onlineEnabled: z.boolean(),
     returnDays: z.number().int().min(1).max(30),
   })
   .strict();

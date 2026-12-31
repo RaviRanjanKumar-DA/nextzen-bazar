@@ -542,6 +542,7 @@ enum ProductStatus {
 }
 
 enum OrderStatus {
+  payment_pending // online order waiting for the money; the shop does not see it yet
   placed
   accepted
   packed
@@ -738,6 +739,7 @@ model Order {
   coupon   Coupon?         @relation(fields: [couponId], references: [id], onDelete: Restrict)
   returns  ReturnRequest[]
   ledger   LedgerEntry[]
+  refunds  Refund[]
 
   @@unique([checkoutId, vendorId])
   @@index([customerId, createdAt])
@@ -1041,8 +1043,9 @@ model ReturnRequest {
   updatedAt     DateTime     @updatedAt @map("updated_at")
   closedAt      DateTime?    @map("closed_at")
 
-  order Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  items ReturnItem[]
+  order  Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items  ReturnItem[]
+  refund Refund?
 
   @@index([orderId])
   @@index([vendorId, status, createdAt])
@@ -1064,6 +1067,7 @@ model ReturnItem {
 }
 
 enum LedgerKind {
+  sale // paid online: we have the shop's money
   commission // they owe us our part of a sale or a job
   coupon // we owe a shop the discount we gave its customer
   refund // a return: commission back to them, coupon back to us
@@ -1095,6 +1099,68 @@ model LedgerEntry {
   @@index([vendorId, createdAt])
   @@index([providerId, createdAt])
   @@map("ledger_entries")
+}
+
+// ───────────────────────── Online payments ─────────────────────────
+
+enum OnlinePaymentStatus {
+  created
+  paid
+  expired // nobody paid in time
+}
+
+/// One online payment for a whole checkout (it can hold orders from several shops).
+model Payment {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  checkoutId        String              @unique @map("checkout_id") @db.Uuid
+  customerId        String              @map("customer_id") @db.Uuid
+  provider          String              @db.VarChar(20)
+  providerOrderId   String?             @unique @map("provider_order_id") @db.VarChar(64)
+  providerPaymentId String?             @unique @map("provider_payment_id") @db.VarChar(64)
+  amountPaise       Int                 @map("amount_paise")
+  status            OnlinePaymentStatus @default(created)
+  payBy             DateTime            @map("pay_by")
+  nextCheckAt       DateTime            @map("next_check_at") // when we ask the payment company ourselves
+  paidAt            DateTime?           @map("paid_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+
+  refunds Refund[]
+
+  @@index([status, nextCheckAt])
+  @@map("payments")
+}
+
+enum RefundStatus {
+  pending
+  done
+  failed // staff have to look at it
+}
+
+/// Money going back through the payment company. Tried again until it works.
+model Refund {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  orderId          String       @map("order_id") @db.Uuid
+  returnId         String?      @unique @map("return_id") @db.Uuid // null: the order was cancelled
+  amountPaise      Int          @map("amount_paise")
+  status           RefundStatus @default(pending)
+  attempts         Int          @default(0)
+  /// Refused requests so far. A new idempotency key is used only after a clear "no".
+  refusals         Int          @default(0)
+  nextTryAt        DateTime     @default(now()) @map("next_try_at")
+  providerRefundId String?      @unique @map("provider_refund_id") @db.VarChar(64)
+  reference        String?      @db.VarChar(60) // staff paid it back another way
+  error            String?      @db.VarChar(255)
+  createdAt        DateTime     @default(now()) @map("created_at")
+  doneAt           DateTime?    @map("done_at")
+
+  payment Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  return  ReturnRequest? @relation(fields: [returnId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextTryAt])
+  @@index([orderId])
+  @@map("refunds")
 }
 
 // ───────────────────────── Platform settings ─────────────────────────

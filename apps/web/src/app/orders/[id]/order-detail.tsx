@@ -25,6 +25,7 @@ import { formatPhone } from '@/lib/auth-utils';
 import { useAction, useLoad, useLoggedIn } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
 import { OrderReturns } from './order-returns';
+import { PayCard } from './pay-card';
 
 const REFRESH_MS = 20_000;
 
@@ -36,11 +37,23 @@ export function OrderDetail({ id }: { id: string }) {
   const act = useAction();
   const [cancelling, setCancelling] = useState(false);
   const [fresh, setFresh] = useState(false);
-  useEffect(() => setFresh(new URLSearchParams(location.search).has('new')), []);
+  const [payNow, setPayNow] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    setFresh(q.has('new'));
+    if (!q.has('pay')) return;
+    setPayNow(true);
+    // Only once: going back or reloading must not open the payment window again.
+    history.replaceState(null, '', location.pathname);
+  }, []);
 
   // Live status while the order is on its way (paused in a background tab).
   const open =
-    !!o && (OPEN_ORDER.includes(o.status) || o.returns.some((r) => OPEN_RETURN.includes(r.status)));
+    !!o &&
+    (o.status === 'payment_pending' ||
+      OPEN_ORDER.includes(o.status) ||
+      o.refunds.some((r) => r.status === 'pending') ||
+      o.returns.some((r) => OPEN_RETURN.includes(r.status)));
   useEffect(() => {
     if (!open) return;
     const timer = setInterval(() => !document.hidden && void reload(), REFRESH_MS);
@@ -68,7 +81,16 @@ export function OrderDetail({ id }: { id: string }) {
         <StatusChip t={t} status={o.status} />
       </header>
 
-      {at >= 0 ? (
+      {o.status === 'payment_pending' ? (
+        <PayCard
+          o={o}
+          auto={payNow}
+          onPaid={(paid) => {
+            setData(paid);
+            setFresh(paid.status !== 'payment_pending');
+          }}
+        />
+      ) : at >= 0 ? (
         <Card>
           <Steps
             at={at}
@@ -82,9 +104,15 @@ export function OrderDetail({ id }: { id: string }) {
       ) : (
         <Card>
           <p className="font-semibold">
-            {t(o.status === 'rejected' ? 'orders.rejectedText' : 'orders.cancelledText')}
+            {o.statusReason === 'not_paid'
+              ? t('pay.notPaid')
+              : o.refunds.length
+                ? t(o.status === 'rejected' ? 'pay.rejectedText' : 'pay.cancelledText')
+                : t(o.status === 'rejected' ? 'orders.rejectedText' : 'orders.cancelledText')}
           </p>
-          {o.statusReason && <p className="text-text-muted">{o.statusReason}</p>}
+          {o.statusReason && o.statusReason !== 'not_paid' && (
+            <p className="text-text-muted">{o.statusReason}</p>
+          )}
         </Card>
       )}
 
@@ -165,8 +193,17 @@ export function OrderDetail({ id }: { id: string }) {
             </div>
           )}
           <p className="text-sm text-text-muted">
-            {t('checkout.cod')} · {t(`orders.pay_${o.paymentStatus}`)}
+            {t(o.paymentMethod === 'online' ? 'pay.online' : 'checkout.cod')} ·{' '}
+            {t(`orders.pay_${o.paymentStatus}`)}
           </p>
+          {o.refunds.map((r) => (
+            <p key={r.createdAt} className="text-sm font-semibold">
+              {t(`pay.refund_${r.status}`, {
+                amount: formatINR(r.amountPaise),
+                date: formatDateTimeIST(r.doneAt ?? r.createdAt, locale),
+              })}
+            </p>
+          ))}
         </dl>
       </Card>
 

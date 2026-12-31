@@ -1,4 +1,4 @@
-/** English strings of coupons, returns and partner accounts, and the staff screens for them. */
+/** English strings of coupons, returns, online payment and partner accounts, and the staff screens for them. */
 export const offersEn = {
   coupon: {
     have: 'Have a coupon?',
@@ -74,6 +74,7 @@ export const offersEn = {
     none: 'No entries yet',
     commission: 'Commission',
     coupon: 'Coupon paid by NextZen',
+    sale: 'Paid online by the customer',
     refund: 'Return settled',
     received: 'You paid',
     paid_out: 'We paid you',
@@ -124,5 +125,52 @@ export const offersEn = {
     note: 'Note',
     ourUpi: 'UPI ID that shops and workers pay to',
     ourName: 'Name on that UPI ID',
+  },
+  pay: {
+    online: 'Pay online',
+    onlineText: 'UPI, debit or credit card, or netbanking. Safe payment by Razorpay.',
+    codUpTo: 'Only for orders up to {{amount}}.',
+    place: 'Pay online · {{amount}}',
+    waiting: 'Finish your payment',
+    waitingText:
+      'We keep your items until the time is over. If you ordered from more than one shop, one payment covers all of them.',
+    timeLeft: 'Time left {{time}}',
+    now: 'Pay now',
+    testWindow: 'Test payment of {{amount}}. No real money is used.',
+    testPay: 'Pretend to pay',
+    notPaid: 'The payment was not finished in time, so the order was cancelled.',
+    rejectedText: 'The shop could not take this order. You get your money back.',
+    cancelledText: 'This order was cancelled. You get your money back.',
+    refund_pending: '{{amount}} is being sent back to you.',
+    refund_done:
+      '{{amount}} was sent back on {{date}}. Your bank can take 5 to 7 working days to show it.',
+    refund_failed: 'Sending back {{amount}} did not work yet. Our team is looking at it.',
+    returnApproved:
+      'The shop will collect the items. Then {{amount}} goes back to the account you paid from.',
+    returnCodeText: 'Tell this code when the shop takes the items. Then we send {{amount}} back.',
+    returnTaken: 'NextZen gives the customer {{amount}} back from this sale',
+    returnHow:
+      'Collect the items, then ask for the code. Do not give cash: NextZen returns the money online.',
+    dontCollect: 'Paid online · {{amount}}. Do not take money.',
+  },
+  adminPay: {
+    title: 'Refunds',
+    onlineEnabled: 'Allow online payment (needs Razorpay to be set up)',
+    setup: 'Online payment',
+    mode_off: 'Not set up. Customers can only pay cash on delivery.',
+    mode_mock: 'Pretend payments, for development only.',
+    mode_test: 'Razorpay in test mode. No real money moves.',
+    mode_live: 'Razorpay is live.',
+    noWebhook:
+      'The Razorpay webhook secret is missing. Payments still work, but some show up later.',
+    pending: 'Being sent',
+    done: 'Sent back',
+    failed: 'Needs you',
+    none: 'No refunds here',
+    paymentId: 'Razorpay payment',
+    retry: 'Try again',
+    reference: 'UPI or bank reference',
+    byHand: 'I paid it back another way',
+    byHandHint: 'First check on Razorpay that this refund did not go through.',
   },
 };

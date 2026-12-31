@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 import { Totals } from '../cart/cart-view';
 import { useQuote } from '../cart/use-quote';
 
+type Method = OrderView['paymentMethod'];
+
 export function CheckoutView() {
   const { t } = useI18n();
   const { api } = useSession();
@@ -29,6 +31,7 @@ export function CheckoutView() {
   const { ready, items, remove } = useCart();
   const addresses = useAddresses();
   const { list, address } = addresses;
+  const [wanted, setWanted] = useState<Method>('cod');
   const [note, setNote] = useState('');
   const [coupon, setCoupon] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,8 +45,12 @@ export function CheckoutView() {
 
   const { quote, error: quoteError, reload } = useQuote(address?.city ?? null, coupon);
 
+  const allowed = (m: Method) => !!quote && (m === 'online' ? quote.online : quote.cod).allowed;
+  // What the customer chose, or the other one when that is not possible for this order.
+  const method = allowed(wanted) ? wanted : (['online', 'cod'] as const).find(allowed);
+
   async function place() {
-    if (!address || !quote) return;
+    if (!address || !quote || !method) return;
     setBusy(true);
     setError(null);
     try {
@@ -51,13 +58,14 @@ export function CheckoutView() {
         checkoutId: checkoutId.current,
         addressId: address.id,
         items,
-        paymentMethod: 'cod',
+        paymentMethod: method,
         expectedTotalPaise: quote.totalPaise,
         ...(note.trim() ? { note } : {}),
         ...(quote.coupon && !quote.coupon.problem ? { coupon: quote.coupon.code } : {}),
       });
       setDone(true); // before the cart empties, so "empty cart" never flashes
       remove(items.map((i) => i.variantId));
+      if (method === 'online') return router.replace(`/orders/${orders[0]!.id}?pay=1`);
       router.replace(orders.length === 1 ? `/orders/${orders[0]!.id}?new=1` : '/orders?new=1');
     } catch (e) {
       const why = e instanceof ApiError ? (e.details as { reason?: string })?.reason : undefined;
@@ -98,14 +106,42 @@ export function CheckoutView() {
         </Card>
         <Card className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">2. {t('checkout.pay')}</h2>
-          <label className="flex gap-3 rounded-md border border-primary bg-surface-alt p-3">
-            <input type="radio" checked readOnly className="mt-1 size-4 shrink-0" />
-            <span>
-              <span className="font-semibold">{t('checkout.cod')}</span>
-              <span className="block text-sm text-text-muted">{t('checkout.codText')}</span>
-            </span>
-          </label>
-          <p className="text-sm text-text-muted">{t('checkout.onlineSoon')}</p>
+          {(
+            [
+              ['online', t('pay.online'), t('pay.onlineText')],
+              ['cod', t('checkout.cod'), t('checkout.codText')],
+            ] as const
+          ).map(([m, title, text]) => {
+            const off = !!quote && !allowed(m);
+            // Switched off by us: do not show it. Only the cash limit needs an explanation.
+            if (m === 'online' ? !allowed(m) : off && quote.totalPaise <= quote.cod.maxPaise)
+              return null;
+            return (
+              <label
+                key={m}
+                className={cn(
+                  'flex gap-3 rounded-md border p-3',
+                  m === method ? 'border-primary bg-surface-alt' : 'border-border',
+                  off && 'opacity-60',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="method"
+                  checked={m === (method ?? 'cod')}
+                  disabled={off}
+                  onChange={() => setWanted(m)}
+                  className="mt-1 size-4 shrink-0"
+                />
+                <span>
+                  <span className="font-semibold">{title}</span>
+                  <span className="block text-sm text-text-muted">
+                    {off ? t('pay.codUpTo', { amount: formatINR(quote.cod.maxPaise) }) : text}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
           <Field label={t('checkout.note')}>
             <Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
@@ -144,7 +180,7 @@ export function CheckoutView() {
                   {t('checkout.backToCart')}
                 </Link>
               </>
-            ) : !quote.cod.allowed ? (
+            ) : !method ? (
               <Notice kind="error">
                 {t('checkout.codLimit', { amount: formatINR(quote.cod.maxPaise) })}
               </Notice>
@@ -157,7 +193,9 @@ export function CheckoutView() {
               >
                 {busy
                   ? t('common.loading')
-                  : t('checkout.place', { amount: formatINR(quote.totalPaise) })}
+                  : t(method === 'online' ? 'pay.place' : 'checkout.place', {
+                      amount: formatINR(quote.totalPaise),
+                    })}
               </Button>
             )}
           </>

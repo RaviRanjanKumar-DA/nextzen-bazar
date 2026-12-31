@@ -1,4 +1,4 @@
-/** Hindi strings of coupons, returns and partner accounts, and the staff screens for them. */
+/** Hindi strings of coupons, returns, online payment and partner accounts, and the staff screens for them. */
 export const offersHi = {
   coupon: {
     have: 'कूपन है?',
@@ -74,6 +74,7 @@ export const offersHi = {
     none: 'अभी कोई हिसाब नहीं',
     commission: 'कमीशन',
     coupon: 'कूपन का पैसा NextZen से',
+    sale: 'ग्राहक ने ऑनलाइन दिए',
     refund: 'वापसी का हिसाब',
     received: 'आपने दिए',
     paid_out: 'हमने आपको दिए',
@@ -124,5 +125,49 @@ export const offersHi = {
     note: 'नोट',
     ourUpi: 'UPI ID जिस पर दुकानें और कारीगर भुगतान करें',
     ourName: 'उस UPI ID पर नाम',
+  },
+  pay: {
+    online: 'ऑनलाइन भुगतान',
+    onlineText: 'UPI, डेबिट या क्रेडिट कार्ड, या नेटबैंकिंग। Razorpay से सुरक्षित भुगतान।',
+    codUpTo: 'सिर्फ़ {{amount}} तक के ऑर्डर पर।',
+    place: 'ऑनलाइन भुगतान करें · {{amount}}',
+    waiting: 'अपना भुगतान पूरा करें',
+    waitingText:
+      'समय पूरा होने तक आपका सामान रखा है। एक से ज़्यादा दुकान से ऑर्डर किया है तो एक ही भुगतान सबके लिए है।',
+    timeLeft: 'बाकी समय {{time}}',
+    now: 'अभी भुगतान करें',
+    testWindow: '{{amount}} का टेस्ट भुगतान। असली पैसे नहीं लगेंगे।',
+    testPay: 'टेस्ट भुगतान करें',
+    notPaid: 'भुगतान समय पर पूरा नहीं हुआ, इसलिए ऑर्डर रद्द हो गया।',
+    rejectedText: 'दुकान यह ऑर्डर नहीं ले पाई। आपके पैसे वापस मिलेंगे।',
+    cancelledText: 'यह ऑर्डर रद्द हो गया। आपके पैसे वापस मिलेंगे।',
+    refund_pending: '{{amount}} आपको वापस भेजे जा रहे हैं।',
+    refund_done: '{{amount}} {{date}} को वापस भेज दिए। बैंक में दिखने में 5 से 7 कामकाजी दिन लग सकते हैं।',
+    refund_failed: '{{amount}} वापस भेजना अभी नहीं हो पाया। हमारी टीम देख रही है।',
+    returnApproved:
+      'दुकान सामान ले जाएगी। फिर {{amount}} उसी खाते में वापस जाएँगे जिससे आपने भुगतान किया था।',
+    returnCodeText: 'जब दुकान सामान ले ले तब यह कोड बताएँ। फिर हम {{amount}} वापस भेजेंगे।',
+    returnTaken: 'NextZen इस बिक्री से ग्राहक को {{amount}} वापस देगा',
+    returnHow: 'सामान लें, फिर कोड पूछें। नकद न दें: NextZen पैसे ऑनलाइन वापस करेगा।',
+    dontCollect: 'ऑनलाइन भुगतान हो चुका · {{amount}}। पैसे न लें।',
+  },
+  adminPay: {
+    title: 'रिफ़ंड',
+    onlineEnabled: 'ऑनलाइन भुगतान चालू (Razorpay सेट होना ज़रूरी)',
+    setup: 'ऑनलाइन भुगतान',
+    mode_off: 'सेट नहीं है। ग्राहक सिर्फ़ कैश ऑन डिलीवरी कर सकते हैं।',
+    mode_mock: 'नकली भुगतान, सिर्फ़ डेवलपमेंट के लिए।',
+    mode_test: 'Razorpay टेस्ट मोड में है। असली पैसे नहीं कटते।',
+    mode_live: 'Razorpay चालू है।',
+    noWebhook: 'Razorpay का webhook secret नहीं है। भुगतान चलेगा, पर कुछ देर से दिखेंगे।',
+    pending: 'भेजा जा रहा है',
+    done: 'वापस भेजा',
+    failed: 'आपको देखना है',
+    none: 'यहाँ कोई रिफ़ंड नहीं',
+    paymentId: 'Razorpay भुगतान',
+    retry: 'फिर कोशिश करें',
+    reference: 'UPI या बैंक रेफ़रेंस',
+    byHand: 'मैंने दूसरे तरीके से पैसे लौटा दिए',
+    byHandHint: 'पहले Razorpay पर देखें कि यह रिफ़ंड पूरा नहीं हुआ है।',
   },
 };
