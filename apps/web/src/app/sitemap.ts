@@ -1,16 +1,35 @@
 import type { MetadataRoute } from 'next';
 import { PAGE_SLUGS } from '@nextzen/shared';
+import { getDirectoryCities, getDirectorySummary } from '@/lib/directory';
 import { pageHref } from '@/lib/pages';
 import { absoluteUrl } from '@/lib/seo';
 import { getPage } from '@/lib/site';
 
-/** /sitemap.xml — home and every About/policy page, with the date the admin last edited it. */
+/** City directory pages: each city and each of its categories. Empty if the API is down. */
+async function directoryUrls(): Promise<string[]> {
+  try {
+    const cities = (await getDirectoryCities()) ?? [];
+    const summaries = await Promise.all(cities.map((c) => getDirectorySummary(c.slug)));
+    return summaries.flatMap((s) =>
+      s ? [`/city/${s.slug}`, ...s.categories.map((c) => `/city/${s.slug}/${c.slug}`)] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** /sitemap.xml — home, the city directory, and every About/policy page with its last edit date. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
     PAGE_SLUGS.map(async (slug) => ({ slug, page: await getPage(slug) })),
   );
   return [
     { url: absoluteUrl('/'), lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    ...(await directoryUrls()).map((path) => ({
+      url: absoluteUrl(path),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    })),
     ...pages.map(({ slug, page }) => ({
       url: absoluteUrl(pageHref(slug)),
       ...(page?.updatedAt ? { lastModified: new Date(page.updatedAt) } : {}),
