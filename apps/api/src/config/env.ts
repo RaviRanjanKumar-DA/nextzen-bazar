@@ -59,6 +59,12 @@ const EnvSchema = z
       .string()
       .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
 
+    /** Online payment. `mock` = pretend payments, only outside production. */
+    PAYMENT_PROVIDER: z.enum(['mock', 'razorpay']).default('mock'),
+    RAZORPAY_KEY_ID: z.string().default(''),
+    RAZORPAY_KEY_SECRET: z.string().default(''),
+    RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+
     /** Uploaded photos: this machine's disk, or any S3-compatible storage. */
     STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
     UPLOAD_DIR: z.string().default(''), // local only; empty = <repo>/uploads
@@ -81,6 +87,14 @@ const EnvSchema = z
             code: z.ZodIssueCode.custom,
             path: [k],
             message: 'needed for S3 storage',
+          });
+    if (e.PAYMENT_PROVIDER === 'razorpay')
+      for (const k of ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'] as const)
+        if (!e[k])
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [k],
+            message: 'needed for Razorpay',
           });
     if (e.NODE_ENV !== 'production') return;
     for (const k of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {

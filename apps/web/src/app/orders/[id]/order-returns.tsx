@@ -26,6 +26,7 @@ export function OrderReturns({ o, onChange }: { o: OrderView; onChange: (o: Orde
   const { api } = useSession();
   const { busy, error, run } = useAction();
   const [asking, setAsking] = useState(false);
+  const online = o.paymentMethod === 'online';
   const left = o.items.some((i) => i.returnedQty < i.qty);
   const inTime = !!o.returnUntil && new Date(o.returnUntil) > new Date();
   const canAsk = left && inTime && !o.returns.some((r) => OPEN_RETURN.includes(r.status));
@@ -43,7 +44,11 @@ export function OrderReturns({ o, onChange }: { o: OrderView; onChange: (o: Orde
           </div>
           {r.status === 'requested' && <p>{t('returns.requestedText')}</p>}
           {r.status === 'approved' && (
-            <p>{t('returns.approvedText', { amount: formatINR(r.refundPaise) })}</p>
+            <p>
+              {t(online ? 'pay.returnApproved' : 'returns.approvedText', {
+                amount: formatINR(r.refundPaise),
+              })}
+            </p>
           )}
           {r.statusReason && <p className="text-text-muted">{r.statusReason}</p>}
           {r.status === 'rejected' && <p>{t('returns.rejectedText')}</p>}
@@ -59,7 +64,9 @@ export function OrderReturns({ o, onChange }: { o: OrderView; onChange: (o: Orde
               <p>
                 <span className="font-bold">{t('returns.code')}</span>
                 <span className="block text-sm text-text-muted">
-                  {t('returns.codeText', { amount: formatINR(r.refundPaise) })}
+                  {t(online ? 'pay.returnCodeText' : 'returns.codeText', {
+                    amount: formatINR(r.refundPaise),
+                  })}
                 </span>
               </p>
               <span data-testid="return-code" className="text-3xl font-extrabold tracking-widest">

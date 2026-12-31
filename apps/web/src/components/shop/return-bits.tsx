@@ -57,7 +57,11 @@ export function ReturnCard({ r, children }: { r: ReturnJob; children?: ReactNode
         <b>{t(`returns.${r.reason}`)}</b>
         {r.note && ` · “${r.note}”`}
       </p>
-      <p className="font-bold">{t('returns.payBack', { amount: formatINR(r.refundPaise) })}</p>
+      <p className="font-bold">
+        {t(r.paidOnline ? 'pay.returnTaken' : 'returns.payBack', {
+          amount: formatINR(r.refundPaise),
+        })}
+      </p>
       <p className="text-sm text-text-muted">
         {r.shopPhone && (
           <>

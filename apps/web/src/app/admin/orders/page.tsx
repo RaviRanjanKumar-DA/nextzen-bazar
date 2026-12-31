@@ -45,7 +45,9 @@ function Row({ o, onChange }: { o: OrderView; onChange: () => void }) {
         {o.items.map((i) => `${i.qty} × ${i.name} (${i.variantLabel})`).join(', ')}
       </p>
       <p className="text-sm">
-        <b>{formatINR(o.totalPaise)}</b> · {t(`orders.pay_${o.paymentStatus}`)} ·{' '}
+        <b>{formatINR(o.totalPaise)}</b> ·{' '}
+        {t(o.paymentMethod === 'online' ? 'pay.online' : 'checkout.cod')} ·{' '}
+        {t(`orders.pay_${o.paymentStatus}`)} ·{' '}
         {t('vendor.commission', { amount: formatINR(o.commissionPaise ?? 0) })}
       </p>
       <p className="text-sm text-text-muted">
@@ -53,7 +55,11 @@ function Row({ o, onChange }: { o: OrderView; onChange: () => void }) {
         <br />
         {t('shop.customer')}: {o.ship.name} {phone(o.ship.phone)}, {o.ship.address} {o.ship.pincode}
       </p>
-      {o.statusReason && <p className="text-sm text-danger">{o.statusReason}</p>}
+      {o.statusReason && (
+        <p className="text-sm text-danger">
+          {o.statusReason === 'not_paid' ? t('pay.notPaid') : o.statusReason}
+        </p>
+      )}
       {error && <Notice kind="error">{error}</Notice>}
       {canAct &&
         (asking ? (

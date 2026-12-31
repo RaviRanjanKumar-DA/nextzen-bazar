@@ -108,7 +108,6 @@ export const shopHi: Pick<
     pay: 'भुगतान',
     cod: 'कैश ऑन डिलीवरी',
     codText: 'सामान लाने वाले को नकद या UPI से पैसे दें।',
-    onlineSoon: 'ऑनलाइन भुगतान जल्द आ रहा है।',
     note: 'दुकान के लिए नोट (वैकल्पिक)',
     summary: 'ऑर्डर का हिसाब',
     addAddress: 'डिलीवरी शुल्क देखने के लिए पता जोड़ें।',
@@ -121,6 +120,7 @@ export const shopHi: Pick<
   },
   orders: {
     none: 'अभी कोई ऑर्डर नहीं',
+    payment_pending: 'भुगतान का इंतज़ार',
     thanks: 'धन्यवाद! आपका ऑर्डर हो गया है।',
     placed: 'ऑर्डर हुआ',
     accepted: 'स्वीकार',

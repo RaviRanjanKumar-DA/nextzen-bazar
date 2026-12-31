@@ -23,6 +23,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   const [percent, setPercent] = useState(String(initial.commissionPercent));
   const [days, setDays] = useState(String(initial.returnDays));
   const [cod, setCod] = useState(initial.codEnabled);
+  const [online, setOnline] = useState(initial.onlineEnabled);
   const [money, setMoney] = useState(() => MONEY.map((k) => String(initial[k] / 100)));
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -34,6 +35,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
       await api.put('/admin/shop/settings', {
         commissionPercent: Number(percent),
         codEnabled: cod,
+        onlineEnabled: online,
         deliveryPaise,
         freeDeliveryAbovePaise,
         codMaxPaise,
@@ -83,6 +85,15 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
           onChange={(e) => setCod(e.target.checked)}
         />
         {t('adminShop.codEnabled')}
+      </label>
+      <label className="flex items-center gap-2 font-semibold sm:col-span-2">
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={online}
+          onChange={(e) => setOnline(e.target.checked)}
+        />
+        {t('adminPay.onlineEnabled')}
       </label>
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button disabled={busy}>{t('admin.save')}</Button>

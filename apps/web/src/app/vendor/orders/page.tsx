@@ -55,7 +55,9 @@ function OrderCard({ o, onChange }: { o: OrderView; onChange: () => void }) {
       </ul>
       <p className="flex flex-wrap justify-between gap-2">
         <span className="font-bold">
-          {t('vendor.collect', { amount: formatINR(o.totalPaise) })}
+          {t(o.paymentMethod === 'online' ? 'pay.dontCollect' : 'vendor.collect', {
+            amount: formatINR(o.totalPaise),
+          })}
         </span>
         <span className="text-sm text-text-muted">
           {t('vendor.commission', { amount: formatINR(o.commissionPaise ?? 0) })}

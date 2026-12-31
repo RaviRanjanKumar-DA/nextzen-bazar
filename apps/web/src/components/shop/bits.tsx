@@ -92,6 +92,7 @@ export function Rating({ t, value, count }: { t: T; value: number | null; count?
 }
 
 const STATUS_COLOR: Record<OrderStatus, string> = {
+  payment_pending: 'bg-accent text-on-accent',
   placed: 'bg-accent text-on-accent',
   accepted: 'bg-surface-alt text-info',
   packed: 'bg-surface-alt text-info',

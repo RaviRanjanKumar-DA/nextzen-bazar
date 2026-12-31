@@ -198,16 +198,18 @@ export interface ReturnJob extends ReturnView {
   orderNumber: string;
   shopName: string;
   shopPhone: string | null; // staff only
+  paidOnline: boolean; // then we send the money back, not the shop
   customer: { name: string; phone: string; address: string }; // address while it is open
 }
 
 // ───────────── Partner accounts ─────────────
 
 /**
- * Shops and workers collect the customer's cash themselves, so they owe us the commission, and we
- * owe them the coupon discounts. Every rupee either way is one line; the balance is their sum.
+ * Shops and workers collect cash themselves, so they owe us the commission. For orders paid online
+ * we have the money and owe it to the shop. Coupon discounts are always ours to pay. Every rupee either way is one line; the balance is their sum.
  */
 export const LEDGER_KINDS = [
+  'sale',
   'commission',
   'coupon',
   'refund',
